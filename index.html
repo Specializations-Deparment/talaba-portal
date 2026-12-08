@@ -1061,7 +1061,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <script>
 const API='https://script.google.com/macros/s/AKfycbyMaERKLv2aE6K3ZHlW2QG-VGOQAdF-Nu4vXF7az-TEo3KRxOWwmUD7l-3FricEbPgV9g/exec';
 let U,P,D,CH=[],TT,EXP=[],EID;
-const VER='45';
+const VER='46';
 
 let chartLoadPromise=null, pendingAnalysisCharts=null;
 function ensureCharts(){
@@ -1120,8 +1120,8 @@ const formatDate = (dateStr) => {
 };
 
 const HELP_TEXT = {
-  mutalia: { ur: 'اس ماہ پڑھے گئے صفحات کی تعداد۔ زیادہ سے زیادہ 1296۔', en: 'Pages studied this month. Max 1296.' },
-  madaniPhool: { ur: 'اس ماہ دیے گئے مدنی پھولوں کی تعداد۔ زیادہ سے زیادہ 600۔', en: 'Madani Phool count this month. Max 600.' },
+  mutalia: { ur: 'اس ماہ پڑھے گئے صفحات کی تعداد۔', en: 'Pages studied this month.' },
+  madaniPhool: { ur: 'اس ماہ دیے گئے مدنی پھولوں کی تعداد۔', en: 'Madani Phool count this month.' },
   qafila: { ur: 'مدنی قافلے میں شرکت کی تعداد۔ زیادہ سے زیادہ 3۔', en: 'Madani Qafila count. Max 3.' },
   test: { ur: 'ماہانہ ٹیسٹ میں حاصل کردہ نمبر۔ زیادہ سے زیادہ 50۔', en: 'Monthly test marks. Max 50.' }
 };
@@ -2142,7 +2142,7 @@ async function saveAtt(){
 async function fetchMonth(u,mm){const r=await call({action:'attMonth',student:u,month:mm});if(!r.ok)throw new Error(r.msg);return r.days||{};}
 async function fetchDay(d){const r=await call({action:'attDay',date:d});if(!r.ok)throw new Error(r.msg);return r.attday||{};}
 let LOCK=false;
-function chk(){const ins=[...document.querySelectorAll('#flds input')],ok=ins.filter(i=>!isNaN(num(i.value))).length;ins.forEach(i=>i.classList.toggle('bad',!LOCK&&i.value!==''&&isNaN(num(i.value))));$('savebtn').disabled=LOCK||!ins.length||ok<ins.length;$('fillcnt').textContent=LOCK||!ins.length?'':(ok<ins.length?t('fill_need')+' ('+t('filled')+' '+ok+' / '+ins.length+')':'');}
+function chk(){const ins=[...document.querySelectorAll('#flds input')],ok=ins.filter(i=>validPerformance(i.id.slice(2),num(i.value))).length;ins.forEach(i=>i.classList.toggle('bad',!LOCK&&i.value!==''&&isNaN(num(i.value))));$('savebtn').disabled=LOCK||!ins.length||ok<ins.length;$('fillcnt').textContent=LOCK||!ins.length?'':(ok<ins.length?t('fill_need')+' ('+t('filled')+' '+ok+' / '+ins.length+')':'');}
 
 function fields(){
   const s=D.students.find(x=>x.username==$('st').value);
@@ -2160,7 +2160,7 @@ function fields(){
 
   $('flds').innerHTML=ordk(new Set(fs)).filter(k=>k!='hazri').map(k=>{
     const g=tgt(s.class,k,[m]);
-    const max = k==='mutalia'?1296 : k==='madaniPhool'?600 : k==='qafila'?3 : k==='test'?50 : '';
+    const max = performanceMax(k);
     const val = draft ? draft[k] : (keep['f_'+k]??'');
     return `<div style="position:relative; display:flex; flex-direction:column; gap:6px;">
       <label style="display:flex; align-items:center; font-size:13px; font-weight:600; color:var(--mute);">
@@ -2201,6 +2201,8 @@ function saveDraft() {
   }
 }
 
+function performanceMax(k){return k==='qafila'?3:k==='test'?50:null;}
+function validPerformance(k,v){return Number.isFinite(v)&&v>=0&&(performanceMax(k)===null||v<=performanceMax(k));}
 function validateField(el, max) {
   const errEl = el.parentElement.querySelector('.err-text');
   const val = el.value.trim();
@@ -2210,7 +2212,7 @@ function validateField(el, max) {
   if(val === '') return true;
   
   const n = num(val);
-  if(isNaN(n) || n < 0) {
+  if(!Number.isFinite(n) || n < 0) {
     el.classList.add('invalid');
     if(errEl) { errEl.querySelector('span').textContent = 'نمبر درست درج کریں'; errEl.style.display = 'flex'; }
     return false;
@@ -2322,10 +2324,10 @@ async function add(){
     if(el){
       const v=num(el.value);
       if(!isNaN(v)) vals[k]=v;
-      if(k!=='hazri' && (el.value==='' || isNaN(v))) {
+      if(k!=='hazri' && !validPerformance(k,v)) {
         isValid = false;
-        validateField(el, 9999);
-        el.parentElement.querySelector('.err-text span').textContent = t('msg_required');
+        validateField(el, performanceMax(k));
+        if(el.value.trim()==='') el.parentElement.querySelector('.err-text span').textContent = t('msg_required');
         el.parentElement.querySelector('.err-text').style.display = 'flex';
       }
     }
@@ -2461,7 +2463,7 @@ async function addUser(){
 
 const canE=e=>e.id&&(D.me.role=='admin'||(D.me.role=='teacher'&&D.me.class==e.class));
 function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}"></label>`).join('');$('md').hidden=false;}
-async function saveE(){const vals={};D.keys.forEach(k=>{const el=$('e_'+k);if(el){const v=num(el.value);if(!isNaN(v))vals[k]=v;}});if(!Object.keys(vals).length) return toast(t('need_val'),1);const r=await call({action:'editEntry',id:EID,date:$('e_m').value,vals,note:$('e_n').value});if(!r.ok) return toast(r.msg,1);D=r;$('md').hidden=true;fill();toast(t('ok_upd'));}
+async function saveE(){for(const el of document.querySelectorAll('#e_f input')){if(el.value.trim()!==''&&!validPerformance(el.id.slice(2),num(el.value)))return toast('Invalid performance value',1);}const vals={};D.keys.forEach(k=>{const el=$('e_'+k);if(el){const v=num(el.value);if(!isNaN(v))vals[k]=v;}});if(!Object.keys(vals).length) return toast(t('need_val'),1);const r=await call({action:'editEntry',id:EID,date:$('e_m').value,vals,note:$('e_n').value});if(!r.ok) return toast(r.msg,1);D=r;$('md').hidden=true;fill();toast(t('ok_upd'));}
 
 function askDelE(id) {
   const e = D.entries.find(x => x.id == id);
