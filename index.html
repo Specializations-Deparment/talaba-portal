@@ -1061,7 +1061,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <script>
 const API='https://script.google.com/macros/s/AKfycbyMaERKLv2aE6K3ZHlW2QG-VGOQAdF-Nu4vXF7az-TEo3KRxOWwmUD7l-3FricEbPgV9g/exec';
 let U,P,D,CH=[],TT,EXP=[],EID;
-const VER='47';
+const VER='49';
 
 let chartLoadPromise=null, pendingAnalysisCharts=null;
 function ensureCharts(){
@@ -1578,7 +1578,9 @@ function checkSunday(){
   else if($('sa_status').value==='Haftawar Tatti'){$('sa_status').value='Present';toggleTimeInputs('Present');}
 }
 function toggleTimeInputs(status){ const hide=["Leave", "Absent", "Qafila", "Haftawar Tatti", "Ashura", "Milad Celebration", "Gyarhveen Sharif", "Day of Arafah", "Eid-ul-Adha", "Independence Day"].includes(status); document.getElementById('timeInputsDiv').style.display=hide?'none':'block'; }
+let timeSaveBusy=false;
 async function submitStuTimeAtt(){
+  if(timeSaveBusy)return;
   const selected=timeSelectedStudent(); if(!selected)return;
   const dt=$('sa_date').value,st=$('sa_status').value;
   const hideTime=["Leave", "Absent", "Qafila", "Haftawar Tatti", "Ashura", "Milad Celebration", "Gyarhveen Sharif", "Day of Arafah", "Eid-ul-Adha", "Independence Day"].includes(st);
@@ -1586,10 +1588,16 @@ async function submitStuTimeAtt(){
   if(!dt) return toast('Date select karein',1);
   if(inT){ const m=parseInt(inT.split(':')[0])*60+parseInt(inT.split(':')[1]); if(m<480) return toast('Roster Error: IN Time 08:00 AM se pehle ka nahi ho sakta!',1); if(m>=720) return toast('Roster Error: IN Time subah (AM) ka hona chahiye!',1); }
   if(outT){ const m=parseInt(outT.split(':')[0])*60+parseInt(outT.split(':')[1]); if(m>960) return toast('Roster Error: OUT Time 04:00 PM ke baad ka nahi ho sakta!',1); if(m<720) return toast('Roster Error: OUT Time shaam (PM) ka hona chahiye!',1); }
+  timeSaveBusy=true;
+  refreshTimePolicy();
+  const session=D;
+  try {
   $('stuAttMsg').textContent="Saving...";$('stuAttMsg').style.color="var(--pri)";
-  const r=await call({action:'submitTimeAtt',student:timeSelectedStudent()?.username,date:dt,status:st,inTime:inT,outTime:outT,precaution:prec});
-  if(r.ok){const fresh=await call({action:'list'});if(fresh.ok){D=fresh;refreshTimePolicy();}$('stuAttMsg').textContent="Attendance Submitted Successfully!";$('stuAttMsg').style.color="var(--ok)";toast('Hazri lag gayi!');}
+  const r=await call({action:'submitTimeAtt',student:selected.username,date:dt,status:st,inTime:inT,outTime:outT,precaution:prec});
+  if(D!==session)return;
+  if(r.ok){if(r.attendance){D.attendanceRaw=(D.attendanceRaw||[]).filter(a=>!(String(a.username)===String(r.attendance.username)&&String(a.date).slice(0,10)===dt));D.attendanceRaw.push(r.attendance);selected.timeLock=r.timeLock||selected.timeLock;}else{refreshTimePolicy();$('stuAttMsg').textContent='Attendance saved. Please refresh manually and deploy the latest server version.';$('stuAttMsg').style.color='var(--mid)';toast('Attendance saved. Server update required.',1);return;}refreshTimePolicy();$('stuAttMsg').textContent="Attendance Submitted Successfully!";$('stuAttMsg').style.color="var(--ok)";toast('Hazri lag gayi!');}
   else{if(r.msg==='TIME_ATT_LOCKED'){selected.timeLock={locked:true,missed:4};refreshTimePolicy();r.msg=LG==='ur'?'حاضری بند ہے، استاد یا ناظم سے رابطہ کریں۔':'Attendance locked. Contact your teacher or admin.';}$('stuAttMsg').textContent=r.msg;$('stuAttMsg').style.color="var(--low)";}
+  } finally {timeSaveBusy=false;refreshTimePolicy();}
 }
 async function loadHazriSummary(){
   const m=$('sumMonth').value||new Date().toISOString().slice(0,7);
@@ -1972,7 +1980,7 @@ function refreshTimePolicy(){
   const student=timeSelectedStudent(), locked=!!student?.timeLock?.locked;
   const notice=$('timePolicyNotice');notice.hidden=!locked;
   notice.textContent=LG==='ur'?(staff?'حاضری درج کرنے سے لاک کھل جائے گا۔':'چار ایام کی حاضری نہ ہونے کی وجہ سے حاضری بند ہے۔ استاد یا ناظم سے رابطہ کریں۔'):(staff?'Locked: submitting attendance will unlock this student.':'Attendance locked after four missed working days. Contact your teacher or admin.');
-  document.querySelector('#p_stuatt button[onclick="submitStuTimeAtt()"]').disabled=!student||(!staff&&locked);
+  document.querySelector('#p_stuatt button[onclick="submitStuTimeAtt()"]').disabled=timeSaveBusy||!student||(!staff&&locked);
   $('sa_precaution').parentElement.hidden=D.me.role==='teacher';
   if(D.me.role==='teacher')$('sa_precaution').value='';
 }
