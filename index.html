@@ -319,6 +319,7 @@ html[dir=rtl] .back-arrow{transform:scaleX(-1)}
 .pass-wrap input { padding-inline-end: 44px; }
 .pass-toggle { position: absolute; inset-inline-end: 4px; background: none; border: none; color: var(--mute); font-weight: 600; cursor: pointer; min-height: 36px; padding: 0 10px; border-radius: 6px; font-size: 13px; }
 .pass-toggle:hover { background: var(--tint); color: var(--pri); }
+@media screen { #print-area { display: none !important; } }
 @media print {
   @page { margin: 10mm; }
   body { background: #fff; margin: 0; padding: 0; }
@@ -1061,7 +1062,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <script>
 const API='https://script.google.com/macros/s/AKfycbyMaERKLv2aE6K3ZHlW2QG-VGOQAdF-Nu4vXF7az-TEo3KRxOWwmUD7l-3FricEbPgV9g/exec';
 let U,P,D,CH=[],TT,EXP=[],EID;
-const VER='49';
+const VER='50';
 
 let chartLoadPromise=null, pendingAnalysisCharts=null;
 function ensureCharts(){
