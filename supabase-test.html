@@ -53,7 +53,11 @@ button:disabled{opacity:.5}
 <main>
 
 <h1>Student Performance Portal</h1>
-<p>Supabase Authentication, Performance & Attendance API Test</p>
+
+<p>
+Supabase Authentication, Performance,
+Attendance & Time Attendance API Test
+</p>
 
 <form id="login">
 
@@ -72,15 +76,29 @@ autocomplete="current-password" required>
 </form>
 
 <div>
+
 <button id="profile">My Profile</button>
+
 <button id="students">Accessible Students</button>
+
 <button id="performance">Performance Records</button>
+
 <button id="attendance">Attendance Records</button>
+
+<button id="timeAttendance">
+Teacher Time Attendance
+</button>
+
 <button id="logout">Logout</button>
-<button id="anonymous">Test anonymous access</button>
+
+<button id="anonymous">
+Test anonymous access
+</button>
+
 </div>
 
 <p id="status" role="status">Loading...</p>
+
 <pre id="output"></pre>
 
 </main>
@@ -123,6 +141,7 @@ function update(){
     'students',
     'performance',
     'attendance',
+    'timeAttendance',
     'logout'
   ]){
     $(id).disabled = !logged || busy;
@@ -133,6 +152,7 @@ function update(){
 
   $('status').textContent =
   logged ? 'Logged in' : 'Not logged in';
+
 }
 
 update();
@@ -147,18 +167,28 @@ async function run(fn){
   $('output').textContent = 'Loading...';
 
   try{
+
     await fn();
+
   }catch(e){
+
     show({
       error:e.message,
       code:e.code || null
     });
+
   }finally{
+
     busy = false;
     update();
+
   }
 
 }
+
+/* ==============================
+   LOGIN
+============================== */
 
 $('login').onsubmit = e => {
 
@@ -185,6 +215,10 @@ $('login').onsubmit = e => {
 
 };
 
+/* ==============================
+   MY PROFILE
+============================== */
+
 $('profile').onclick = ()=>run(async()=>{
 
   const {data,error} =
@@ -200,6 +234,10 @@ $('profile').onclick = ()=>run(async()=>{
 
 });
 
+/* ==============================
+   ACCESSIBLE STUDENTS
+============================== */
+
 $('students').onclick = ()=>run(async()=>{
 
   const {data,error} =
@@ -213,8 +251,11 @@ $('students').onclick = ()=>run(async()=>{
   const classes = Object.create(null);
 
   for(const s of data){
+
     const c = s.class || 'Unassigned';
+
     classes[c] = (classes[c] || 0) + 1;
+
   }
 
   show({
@@ -223,6 +264,10 @@ $('students').onclick = ()=>run(async()=>{
   });
 
 });
+
+/* ==============================
+   PERFORMANCE API
+============================== */
 
 $('performance').onclick = ()=>run(async()=>{
 
@@ -243,7 +288,9 @@ $('performance').onclick = ()=>run(async()=>{
     if(r.username) students.add(r.username);
 
     const c = r.class || 'Unassigned';
-    const m = String(r.date || 'Unknown').slice(0,7);
+
+    const m =
+    String(r.date || 'Unknown').slice(0,7);
 
     classes[c] = (classes[c] || 0) + 1;
     months[m] = (months[m] || 0) + 1;
@@ -251,17 +298,23 @@ $('performance').onclick = ()=>run(async()=>{
   }
 
   show({
+
     performance_api:'Success',
+
     total_entries:data.length,
+
     total_students:students.size,
+
     classes,
+
     months
+
   });
 
 });
 
 /* ==============================
-   ATTENDANCE API
+   STUDENT ATTENDANCE API
 ============================== */
 
 $('attendance').onclick = ()=>run(async()=>{
@@ -288,17 +341,25 @@ $('attendance').onclick = ()=>run(async()=>{
   for(const r of data){
 
     if(r.username && String(r.username).trim()){
+
       students.add(r.username);
+
     }else{
+
       missingUsername++;
+
     }
 
     const date = String(r.date || '').trim();
 
     if(date){
+
       days.add(date);
+
     }else{
+
       missingDate++;
+
     }
 
     const c = r.class || 'Unassigned';
@@ -357,6 +418,345 @@ $('attendance').onclick = ()=>run(async()=>{
 });
 
 /* ==============================
+   TEACHER TIME ATTENDANCE API
+============================== */
+
+$('timeAttendance').onclick = ()=>run(async()=>{
+
+  const profileResult =
+  await client.rpc('portal_get_my_profile');
+
+  if(profileResult.error)
+    throw profileResult.error;
+
+  const profile = profileResult.data;
+
+  const role =
+    String(profile?.role || '').trim().toLowerCase();
+
+  const {data,error} =
+  await client.rpc('portal_get_time_attendance');
+
+  if(error){
+
+    show({
+
+      time_attendance_api:'Access denied or error',
+
+      current_role:role,
+
+      denied:error.code === '42501',
+
+      code:error.code || null,
+
+      message:error.message,
+
+      security_test:
+        role === 'student' && error.code === '42501'
+        ? 'PASS'
+        : 'REVIEW'
+
+    });
+
+    return;
+
+  }
+
+  if(!Array.isArray(data))
+    throw Error('Unexpected time attendance response format');
+
+  const teachers = new Set();
+  const days = new Set();
+
+  const classes = Object.create(null);
+  const months = Object.create(null);
+  const statuses = Object.create(null);
+  const approvals = Object.create(null);
+
+  let totalLateMinutes = 0;
+  let totalWorkingHours = 0;
+
+  let checkInRecords = 0;
+  let checkOutRecords = 0;
+
+  let missingUsername = 0;
+  let missingStatus = 0;
+  let missingDate = 0;
+
+  let approvedRecords = 0;
+  let pendingRecords = 0;
+  let otherApprovalRecords = 0;
+
+  let invalidLateMinutes = 0;
+  let invalidWorkingHours = 0;
+
+  for(const r of data){
+
+    const username =
+      String(r.username || '').trim();
+
+    const date =
+      String(r.date || '').trim();
+
+    const status =
+      String(r.status || '').trim();
+
+    const approval =
+      String(r.approved || '').trim();
+
+    const className =
+      String(r.class || '').trim() || 'Unassigned';
+
+    const month = date
+      ? date.slice(0,7)
+      : 'Unknown';
+
+    if(username){
+      teachers.add(username);
+    }else{
+      missingUsername++;
+    }
+
+    if(date){
+      days.add(date);
+    }else{
+      missingDate++;
+    }
+
+    if(!status){
+      missingStatus++;
+    }
+
+    if(r.inTime != null &&
+       String(r.inTime).trim() !== ''){
+      checkInRecords++;
+    }
+
+    if(r.outTime != null &&
+       String(r.outTime).trim() !== ''){
+      checkOutRecords++;
+    }
+
+    let late = Number(r.lateMins ?? 0);
+    let hours = Number(r.totalHours ?? 0);
+
+    if(!Number.isFinite(late)){
+      invalidLateMinutes++;
+      late = 0;
+    }
+
+    if(!Number.isFinite(hours)){
+      invalidWorkingHours++;
+      hours = 0;
+    }
+
+    totalLateMinutes += late;
+    totalWorkingHours += hours;
+
+    const approvalKey =
+      approval.toLowerCase();
+
+    if(approvalKey === 'approved'){
+
+      approvedRecords++;
+
+    }else if(approvalKey === 'pending'){
+
+      pendingRecords++;
+
+    }else{
+
+      otherApprovalRecords++;
+
+    }
+
+    classes[className] =
+      (classes[className] || 0) + 1;
+
+    statuses[status || 'Unknown'] =
+      (statuses[status || 'Unknown'] || 0) + 1;
+
+    approvals[approval || 'Not specified'] =
+      (approvals[approval || 'Not specified'] || 0) + 1;
+
+    if(!months[month]){
+
+      months[month] = {
+
+        records:0,
+
+        present:0,
+
+        absent:0,
+
+        leave:0,
+
+        qafila:0,
+
+        approved:0,
+
+        pending:0,
+
+        other_approval:0,
+
+        total_late_minutes:0,
+
+        total_working_hours:0
+
+      };
+
+    }
+
+    const summary = months[month];
+
+    summary.records++;
+
+    summary.total_late_minutes += late;
+
+    summary.total_working_hours += hours;
+
+    const statusKey = status.toLowerCase();
+
+    if(statusKey === 'present')
+      summary.present++;
+
+    if(statusKey === 'absent')
+      summary.absent++;
+
+    if(statusKey === 'leave')
+      summary.leave++;
+
+    if(statusKey === 'qafila')
+      summary.qafila++;
+
+    if(approvalKey === 'approved'){
+
+      summary.approved++;
+
+    }else if(approvalKey === 'pending'){
+
+      summary.pending++;
+
+    }else{
+
+      summary.other_approval++;
+
+    }
+
+  }
+
+  for(const month of Object.keys(months)){
+
+    months[month].total_working_hours =
+      Number(
+        months[month].total_working_hours.toFixed(2)
+      );
+
+    months[month].total_late_minutes =
+      Number(
+        months[month].total_late_minutes.toFixed(2)
+      );
+
+  }
+
+  const sortedDates = [...days].sort();
+
+  let securityTest = 'REVIEW';
+
+  if(role === 'admin'){
+
+    securityTest =
+      'Admin access successful; compare database totals';
+
+  }else if(role === 'teacher'){
+
+    const profileUsername =
+      String(profile?.username || '').trim();
+
+    if(profileUsername){
+
+      const ownRecordsOnly = data.every(r =>
+        String(r.username || '').trim() === profileUsername
+      );
+
+      securityTest = ownRecordsOnly
+        ? 'PASS - Own records only'
+        : 'FAIL - Other user records returned';
+
+    }else{
+
+      securityTest =
+        'REVIEW - Profile username unavailable';
+
+    }
+
+  }else if(role === 'student'){
+
+    securityTest =
+      'FAIL - Unexpected successful student access';
+
+  }
+
+  show({
+
+    time_attendance_api:'Success',
+
+    current_role:role,
+
+    security_test:securityTest,
+
+    total_records:data.length,
+
+    total_teachers:teachers.size,
+
+    total_classes:Object.keys(classes).length,
+
+    total_attendance_days:days.size,
+
+    first_date:sortedDates[0] || null,
+
+    last_date:
+      sortedDates[sortedDates.length-1] || null,
+
+    total_late_minutes:
+      Number(totalLateMinutes.toFixed(2)),
+
+    total_working_hours:
+      Number(totalWorkingHours.toFixed(2)),
+
+    check_in_records:checkInRecords,
+
+    check_out_records:checkOutRecords,
+
+    approved_records:approvedRecords,
+
+    pending_records:pendingRecords,
+
+    other_approval_records:otherApprovalRecords,
+
+    missing_username:missingUsername,
+
+    missing_status:missingStatus,
+
+    missing_date:missingDate,
+
+    invalid_late_minutes:invalidLateMinutes,
+
+    invalid_working_hours:invalidWorkingHours,
+
+    classes,
+
+    statuses,
+
+    approvals,
+
+    months
+
+  });
+
+});
+
+/* ==============================
    LOGOUT
 ============================== */
 
@@ -368,6 +768,7 @@ $('logout').onclick = ()=>run(async()=>{
   if(error) throw error;
 
   logged = false;
+
   update();
 
   show({logout:'Success'});
@@ -385,23 +786,37 @@ $('anonymous').onclick = ()=>run(async()=>{
   const results = {};
 
   for(const fn of [
+
     'portal_get_my_profile',
+
     'portal_get_students',
+
     'portal_get_performance',
-    'portal_get_attendance'
+
+    'portal_get_attendance',
+
+    'portal_get_time_attendance'
+
   ]){
 
     const {error} = await anon.rpc(fn);
 
     results[fn] = error
     ? {
+
         denied:error.code === '42501',
+
         code:error.code,
+
         message:error.message
+
       }
     : {
+
         denied:false,
+
         warning:'Unexpected successful anonymous call'
+
       };
 
   }
