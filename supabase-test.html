@@ -53,7 +53,7 @@ button:disabled{opacity:.5}
 <main>
 
 <h1>Student Performance Portal</h1>
-<p>Supabase Authentication & Performance API Test</p>
+<p>Supabase Authentication, Performance & Attendance API Test</p>
 
 <form id="login">
 
@@ -75,6 +75,7 @@ autocomplete="current-password" required>
 <button id="profile">My Profile</button>
 <button id="students">Accessible Students</button>
 <button id="performance">Performance Records</button>
+<button id="attendance">Attendance Records</button>
 <button id="logout">Logout</button>
 <button id="anonymous">Test anonymous access</button>
 </div>
@@ -113,6 +114,7 @@ const show = x => {
 };
 
 let logged = false;
+let busy = false;
 
 function update(){
 
@@ -120,12 +122,14 @@ function update(){
     'profile',
     'students',
     'performance',
+    'attendance',
     'logout'
   ]){
-    $(id).disabled = !logged;
+    $(id).disabled = !logged || busy;
   }
 
-  $('signIn').disabled = logged;
+  $('signIn').disabled = logged || busy;
+  $('anonymous').disabled = busy;
 
   $('status').textContent =
   logged ? 'Logged in' : 'Not logged in';
@@ -135,12 +139,23 @@ update();
 
 async function run(fn){
 
+  if(busy) return;
+
+  busy = true;
+  update();
+
   $('output').textContent = 'Loading...';
 
   try{
     await fn();
   }catch(e){
-    show({error:e.message});
+    show({
+      error:e.message,
+      code:e.code || null
+    });
+  }finally{
+    busy = false;
+    update();
   }
 
 }
@@ -245,6 +260,106 @@ $('performance').onclick = ()=>run(async()=>{
 
 });
 
+/* ==============================
+   ATTENDANCE API
+============================== */
+
+$('attendance').onclick = ()=>run(async()=>{
+
+  const {data,error} =
+  await client.rpc('portal_get_attendance');
+
+  if(error) throw error;
+
+  if(!Array.isArray(data))
+    throw Error('Unexpected attendance response format');
+
+  const students = new Set();
+  const days = new Set();
+
+  const classes = Object.create(null);
+  const months = Object.create(null);
+  const statuses = Object.create(null);
+
+  let missingUsername = 0;
+  let missingStatus = 0;
+  let missingDate = 0;
+
+  for(const r of data){
+
+    if(r.username && String(r.username).trim()){
+      students.add(r.username);
+    }else{
+      missingUsername++;
+    }
+
+    const date = String(r.date || '').trim();
+
+    if(date){
+      days.add(date);
+    }else{
+      missingDate++;
+    }
+
+    const c = r.class || 'Unassigned';
+
+    const m = date
+      ? date.slice(0,7)
+      : 'Unknown';
+
+    const s = String(r.status || '').trim()
+      || 'Unknown';
+
+    if(!String(r.status || '').trim()){
+      missingStatus++;
+    }
+
+    classes[c] = (classes[c] || 0) + 1;
+    months[m] = (months[m] || 0) + 1;
+    statuses[s] = (statuses[s] || 0) + 1;
+
+  }
+
+  const sortedDates = [...days].sort();
+
+  show({
+
+    attendance_api:'Success',
+
+    total_attendance_records:data.length,
+
+    total_students:students.size,
+
+    total_classes:Object.keys(classes).length,
+
+    total_attendance_days:days.size,
+
+    first_attendance_date:
+      sortedDates[0] || null,
+
+    last_attendance_date:
+      sortedDates[sortedDates.length-1] || null,
+
+    missing_username:missingUsername,
+
+    missing_status:missingStatus,
+
+    missing_date:missingDate,
+
+    classes,
+
+    months,
+
+    statuses
+
+  });
+
+});
+
+/* ==============================
+   LOGOUT
+============================== */
+
 $('logout').onclick = ()=>run(async()=>{
 
   const {error} =
@@ -259,6 +374,10 @@ $('logout').onclick = ()=>run(async()=>{
 
 });
 
+/* ==============================
+   ANONYMOUS SECURITY TEST
+============================== */
+
 $('anonymous').onclick = ()=>run(async()=>{
 
   const anon = createClient(url,key,options);
@@ -268,7 +387,8 @@ $('anonymous').onclick = ()=>run(async()=>{
   for(const fn of [
     'portal_get_my_profile',
     'portal_get_students',
-    'portal_get_performance'
+    'portal_get_performance',
+    'portal_get_attendance'
   ]){
 
     const {error} = await anon.rpc(fn);
