@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -86,7 +85,7 @@ autocomplete="current-password" required>
 <button id="attendance">Attendance Records</button>
 
 <button id="timeAttendance">
-Teacher Time Attendance
+Student Time Attendance
 </button>
 
 <button id="logout">Logout</button>
@@ -227,6 +226,7 @@ $('profile').onclick = ()=>run(async()=>{
   if(error) throw error;
 
   show({
+    username:data?.username,
     role:data?.role,
     class:data?.class,
     name:data?.name
@@ -418,7 +418,7 @@ $('attendance').onclick = ()=>run(async()=>{
 });
 
 /* ==============================
-   TEACHER TIME ATTENDANCE API
+   STUDENT TIME ATTENDANCE API
 ============================== */
 
 $('timeAttendance').onclick = ()=>run(async()=>{
@@ -452,9 +452,9 @@ $('timeAttendance').onclick = ()=>run(async()=>{
       message:error.message,
 
       security_test:
-        role === 'student' && error.code === '42501'
-        ? 'PASS'
-        : 'REVIEW'
+        ['admin','teacher','student'].includes(role) && error.code === '42501'
+        ? 'FAIL - Expected authenticated access denied'
+        : 'REVIEW - API error'
 
     });
 
@@ -465,7 +465,7 @@ $('timeAttendance').onclick = ()=>run(async()=>{
   if(!Array.isArray(data))
     throw Error('Unexpected time attendance response format');
 
-  const teachers = new Set();
+  const students = new Set();
   const days = new Set();
 
   const classes = Object.create(null);
@@ -512,7 +512,7 @@ $('timeAttendance').onclick = ()=>run(async()=>{
       : 'Unknown';
 
     if(username){
-      teachers.add(username);
+      students.add(username);
     }else{
       missingUsername++;
     }
@@ -540,12 +540,12 @@ $('timeAttendance').onclick = ()=>run(async()=>{
     let late = Number(r.lateMins ?? 0);
     let hours = Number(r.totalHours ?? 0);
 
-    if(!Number.isFinite(late)){
+    if(!Number.isFinite(late) || late < 0){
       invalidLateMinutes++;
       late = 0;
     }
 
-    if(!Number.isFinite(hours)){
+    if(!Number.isFinite(hours) || hours < 0){
       invalidWorkingHours++;
       hours = 0;
     }
@@ -661,40 +661,47 @@ $('timeAttendance').onclick = ()=>run(async()=>{
 
   const sortedDates = [...days].sort();
 
-  let securityTest = 'REVIEW';
+  let securityTest = 'REVIEW - Unknown role';
+  const clean = value => String(value ?? '').trim();
+  let outsideClass = 0;
+  let outsideAccessibleStudents = 0;
+  let outsideOwnUsername = 0;
+  let accessibleStudentCount = null;
+  let verificationError = null;
 
   if(role === 'admin'){
-
-    securityTest =
-      'Admin access successful; compare database totals';
-
+    securityTest = 'REVIEW - Compare admin totals with database';
   }else if(role === 'teacher'){
-
-    const profileUsername =
-      String(profile?.username || '').trim();
-
-    if(profileUsername){
-
-      const ownRecordsOnly = data.every(r =>
-        String(r.username || '').trim() === profileUsername
-      );
-
-      securityTest = ownRecordsOnly
-        ? 'PASS - Own records only'
-        : 'FAIL - Other user records returned';
-
+    const assignedClass = clean(profile?.class);
+    if(!assignedClass){
+      securityTest = 'REVIEW - Assigned class unavailable';
     }else{
-
-      securityTest =
-        'REVIEW - Profile username unavailable';
-
+      outsideClass = data.filter(r => clean(r.class) !== assignedClass).length;
+      const roster = await client.rpc('portal_get_students');
+      if(roster.error || !Array.isArray(roster.data)){
+        verificationError = roster.error?.message || 'Unexpected roster format';
+        securityTest = outsideClass ? 'FAIL - Outside assigned class' : 'REVIEW - Roster unavailable';
+      }else{
+        const allowed = new Set(roster.data.filter(r => clean(r.class) === assignedClass).map(r => clean(r.username)).filter(Boolean));
+        accessibleStudentCount = allowed.size;
+        outsideAccessibleStudents = data.filter(r => !allowed.has(clean(r.username))).length;
+        securityTest = outsideClass || outsideAccessibleStudents
+          ? 'FAIL - Unauthorized student or class records'
+          : !data.length ? 'REVIEW - No records to verify'
+          : 'PASS - Assigned class and accessible students only';
+      }
     }
-
   }else if(role === 'student'){
-
-    securityTest =
-      'FAIL - Unexpected successful student access';
-
+    const ownUsername = clean(profile?.username);
+    if(!ownUsername){
+      securityTest = 'REVIEW - Profile username unavailable';
+    }else{
+      outsideOwnUsername = data.filter(r => clean(r.username) !== ownUsername).length;
+      securityTest = outsideOwnUsername
+        ? 'FAIL - Other student records returned'
+        : !data.length ? 'REVIEW - No records to verify'
+        : 'PASS - Own records only';
+    }
   }
 
   show({
@@ -704,10 +711,18 @@ $('timeAttendance').onclick = ()=>run(async()=>{
     current_role:role,
 
     security_test:securityTest,
+    security_details:{
+      assigned_class:profile?.class ?? null,
+      accessible_student_count:accessibleStudentCount,
+      outside_class_records:outsideClass,
+      outside_accessible_student_records:outsideAccessibleStudents,
+      outside_own_username_records:outsideOwnUsername,
+      verification_error:verificationError
+    },
 
     total_records:data.length,
 
-    total_teachers:teachers.size,
+    total_students:students.size,
 
     total_classes:Object.keys(classes).length,
 
@@ -805,6 +820,7 @@ $('anonymous').onclick = ()=>run(async()=>{
     ? {
 
         denied:error.code === '42501',
+        security_test:error.code === '42501' ? 'PASS - Permission denied' : 'REVIEW - Other error',
 
         code:error.code,
 
@@ -814,6 +830,7 @@ $('anonymous').onclick = ()=>run(async()=>{
     : {
 
         denied:false,
+        security_test:'FAIL - Anonymous call succeeded',
 
         warning:'Unexpected successful anonymous call'
 
