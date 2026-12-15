@@ -1,2 +1,3 @@
-self.addEventListener('push',event=>{let data={};try{data=event.data.json()}catch{}event.waitUntil(self.registration.showNotification(String(data.title||'Portal Notification'),{body:String(data.body||'Salam!'),icon:'./icon-192.png',tag:String(data.tag||'portal-test'),data:{url:self.registration.scope}}));});
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const url=self.registration.scope;const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){if(c.url.startsWith(url)){await c.focus();return;}}await self.clients.openWindow(url);})());});
+// Test scope only. No caching of authenticated pages or API responses.
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
