@@ -640,8 +640,8 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="salary-export.js?v=staffsign4"></script>
-<script src="supabase-api.js?v=staffsign4"></script>
+<script src="salary-export.js?v=staffsign5"></script>
+<script src="supabase-api.js?v=staffsign5"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
 <body>
 <header class="top">
@@ -772,6 +772,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
     <section id="p_stuatt" class="panel" hidden><div class="cbox" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" onclick="portalPushAction(true,this)">Enable notifications</button><button type="button" class="btn ghost sm" onclick="portalPushAction(false,this)">Disable notifications</button></div><button id="finalUnlock" type="button" class="btn ghost sm" hidden onclick="finalUnlockStudent(this)">Unlock selected student</button><p id="portalPushMsg" role="status" style="margin:8px 0 0"></p></div>
       <div class="att-form-box">
         <h2 style="color:var(--pri);margin-bottom:24px;text-align:center;">Submit Time Attendance</h2>
+        <label class="f" id="timeStudentSearchWrap" hidden><span id="timeStudentSearchLabel">Search Student</span><input type="search" id="timeStudentSearch" placeholder="Name or student ID" autocomplete="off" oninput="refreshTimePolicy()"></label>
         <label class="f" id="timeStudentWrap" hidden><span id="timeStudentLabel">Student</span><select id="timeStudent" onchange="refreshTimePolicy()"></select></label>
         <div id="timePolicyNotice" role="status" class="hint" hidden></div>
         <div id="stuAttMsg" style="margin-bottom:20px;font-weight:bold;text-align:center;font-size:15px;"></div>
@@ -1063,7 +1064,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <div id="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
-const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-staff-sign-4';
+const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-staff-sign-5';
 let chartLoadPromise=null, pendingAnalysisCharts=null; function ensureCharts(){ if(typeof Chart!=='undefined')return Promise.resolve();
   if(!chartLoadPromise)chartLoadPromise=new Promise((resolve,reject)=>{ const script=document.createElement('script'); script.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';script.async=true;
     script.onload=resolve;script.onerror=()=>{script.remove();chartLoadPromise=null;reject(new Error('Chart loading failed'));}; document.head.appendChild(script); });
@@ -1218,7 +1219,7 @@ async function confirmLogout() { if(confirm(t('msg_confirm_logout'))) { await Po
     } else { msg.textContent = r.msg; }
     return; } loginAttempts = 0; P=''; $('p').value='';
   if($('rememberMe').checked) { localStorage.setItem('savedUser', U); } else {
-    localStorage.removeItem('savedUser'); } D=r; /* Use database class assignments. */
+    localStorage.removeItem('savedUser'); } D=r; timeSearchOwner=""; /* Use database class assignments. */
   try{ const saved = loadSFS('an') || {}; const validStatus = ['','ok','low','abs'];
     const validSortKeys = ['','name','entries','ov','att','mutalia','madaniPhool','qafila','test','deeni12','hazri','takhrij','tahqeeq','fatwe']; let changed = false; if(saved.status && !validStatus.includes(saved.status)){ SFS_AN.status = ''; changed = true; }
     if(saved.sort && saved.sort.key && !validSortKeys.includes(saved.sort.key)){ SFS_AN.sort = {key:'', dir:0}; changed = true; } if(changed) saveAnState(); }catch(e){}
@@ -1394,13 +1395,24 @@ async function downloadExcel(){ if(!currentPreviewUser) return; const btn=$('dow
   const r=await call({action:'downloadSalaryExcel',username:currentPreviewUser,month:currentPreviewMonth}); btn.disabled=false;btn.textContent='Download Excel'; if(!r.ok) return toast(r.msg,1);
   const bc=atob(r.data),bn=new Array(bc.length);for(let i=0;i<bc.length;i++) bn[i]=bc.charCodeAt(i); const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();window.URL.revokeObjectURL(url);toast('Excel Downloaded!');
 } function timeSelectedStudent(){ if(!D?.me)return null;
-  return D.me.role==='student'?D.students[0]:D.students.find(s=>String(s.username)===$('timeStudent').value); } function refreshTimePolicy(){
+  return D.me.role==='student'?D.students[0]:D.students.find(s=>String(s.username)===$('timeStudent').value); }
+let timeSearchOwner="";
+function refreshTimePolicy(){
   if(!D?.me)return;
-  const staff=D.me.role!=='student',sel=$('timeStudent'),old=sel.value;
+  const staff=D.me.role!=='student',sel=$('timeStudent'),search=$('timeStudentSearch'),owner=String(D.me.username)+'|'+D.me.role;
+  let old=sel.value;
+  if(timeSearchOwner!==owner){timeSearchOwner=owner;search.value='';old='';}
   $('timeStudentWrap').hidden=!staff;
+  $('timeStudentSearchWrap').hidden=!staff;
   $('timeStudentLabel').textContent=LG==='ur'?'طالب علم':'Student';
-  sel.innerHTML=D.students.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))}${s.timeLock?.locked?' 🔒':''}</option>`).join('');
-  if(D.students.some(s=>String(s.username)===old))sel.value=old;
+  $('timeStudentSearchLabel').textContent=LG==='ur'?'طالب علم تلاش کریں':'Search Student';
+  search.placeholder=LG==='ur'?'نام یا طالب علم کا آئی ڈی':'Name or student ID';
+  search.disabled=timeSaveBusy||!staff;
+  const q=normalizeUrdu(search.value),matches=staff?D.students.filter(s=>!q||[s.name,s.nameEn,s.username,displayName(s)].some(v=>normalizeUrdu(v).includes(q))):[];
+  const hint=matches.length?(LG==='ur'?'طالب علم منتخب کریں':'Select student'):(LG==='ur'?'کوئی طالب علم نہیں ملا':'No matching students');
+  sel.innerHTML=`<option value="">${hint}</option>`+matches.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))} (${esc(s.username)})${s.timeLock?.locked?' 🔒':''}</option>`).join('');
+  sel.value=matches.some(s=>String(s.username)===old)?old:'';
+  sel.disabled=timeSaveBusy||!staff||matches.length===0;
   const student=timeSelectedStudent(),info=student?.timeLock;
   const known=typeof info?.locked==='boolean',locked=info?.locked===true;
   const unlockBtn=$('finalUnlock');if(unlockBtn)unlockBtn.hidden=!staff||!student||!locked;

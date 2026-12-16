@@ -32,32 +32,35 @@ window.PortalSalary=(()=>{
  ['Deduction details',[['Leave deduction',money(r.leaveDeduction)],['Absent deduction',money(r.absentDeduction)],['Short minutes deduction',money(r.lateDeduction)],['Precaution',money(r.precaution)],['Total deduction',money(r.totalDeduction)]]],
  ['Salary summary',[['Basic salary',money(r.basicSalary)],['Per day',money(r.perDay)],['Net salary',money(r.netSalary)]]]
  ];}
- function html(r){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}.signatures{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:9%;align-items:start;color:#111;font-family:Georgia,serif;break-inside:avoid}.sigbox{border:1px solid #111}.sigheading{font-size:14px;font-weight:bold;text-align:center;min-height:44px;padding:4px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #111}.sigspace{height:64px;display:flex;align-items:center;justify-content:center}.sigspace img{max-height:60px;max-width:90%;object-fit:contain}.sigdate{border-top:1px solid #111;padding:5px;font-weight:bold;font-size:13px;min-height:18px}.sigdate strong{margin-left:12px}.sigperson{text-align:center;font:600 12px system-ui;margin-top:5px}.sigmajlis{text-align:center;font-size:13px;font-weight:bold;margin-top:6px}</style><h1>FAZAN-E-MADINA BHARUCH</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>'+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
+ function html(r){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}</style><h1>FAZAN-E-MADINA BHARUCH</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>'+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
  const enc=new TextEncoder(); const bytes=s=>enc.encode(s); const concat=parts=>{const out=new Uint8Array(parts.reduce((n,b)=>n+b.length,0));let i=0;for(const b of parts){out.set(b,i);i+=b.length;}return out;};
  const base64=b=>{let out='';for(let i=0;i<b.length;i+=16384)out+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(out);};
  function pdf(r,signature){
  const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
  const text=(s,a,b,size=26,color='#163c39',align='left',max=1080)=>{x.font='600 '+size+'px Arial, sans-serif';x.fillStyle=color;x.textAlign=align;x.fillText(String(s??'—'),a,b,max);};
  text('FAZAN-E-MADINA BHARUCH',620,90,39,'#163c39','center');text('Salary Slip For The Month Of '+month(r),620,137,29,'#365955','center');
- let y=183;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=48;}y+=15;}
+ let y=183;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=46;}y+=13;}
  if(signature){
- // Signature boxes: blank spaces for actual handwritten signatures.
- const top=y+14, head=44, blank=64, footer=35, h=head+blank+footer;
- x.strokeStyle='#111';x.lineWidth=2;
- const signBox=(left,width,title,date)=>{
-   x.strokeRect(left,top,width,h);
-   x.beginPath();x.moveTo(left,top+head);x.lineTo(left+width,top+head);
-   x.moveTo(left,top+head+blank);x.lineTo(left+width,top+head+blank);x.stroke();
-   text(title,left+width/2,top+29,24,'#111','center',width-20);
-   text(date,left+12,top+h-10,23,'#111','left',width-24);
- };
- signBox(65,660,signatureTitle,'Date :-       '+signatureDate(r));
- signBox(845,330,accountantTitle,'Date :-');
- if(signature){const scale=Math.min(640/signature.width,60/signature.height),w=signature.width*scale,h=signature.height*scale;
- x.drawImage(signature,65+(660-w)/2,top+head+(blank-h)/2,w,h);}
-
- text(managerName,395,top+h+30,24,'#111','center',650);
- text('('+majlisName+')',395,top+h+60,24,'#111','center',650);
+ // Single integrated signature table, aligned to the full report width.
+ const left=65,right=1175,split=755,top=y+5,head=44,body=155,date=34;
+ const bottom=top+head+body+date,midLeft=(left+split)/2,midRight=(split+right)/2;
+ const rule='#cbd8d5';
+ x.fillStyle='#e4eeec';x.fillRect(left,top,right-left,head);
+ x.strokeStyle=rule;x.lineWidth=1.5;x.strokeRect(left,top,right-left,bottom-top);
+ x.beginPath();
+ x.moveTo(left,top+head);x.lineTo(right,top+head);
+ x.moveTo(split,top);x.lineTo(split,bottom);
+ x.moveTo(left,bottom-date);x.lineTo(right,bottom-date);x.stroke();
+ text(signatureTitle,midLeft,top+30,26,'#163c39','center',split-left-30);
+ text(accountantTitle,midRight,top+30,24,'#163c39','center',right-split-24);
+ // Preserve the actual signature and its aspect ratio; no baked-in public asset.
+ const scale=Math.min(260/signature.width,96/signature.height);
+ const w=signature.width*scale,h=signature.height*scale;
+ x.drawImage(signature,midLeft-w/2,top+head+3+(96-h)/2,w,h);
+ text(managerName,midLeft,top+head+124,23,'#163c39','center',split-left-30);
+ text(majlisName,midLeft,top+head+146,20,'#435653','center',split-left-30);
+ text('Date: '+signatureDate(r),left+16,bottom-10,23,'#435653','left',split-left-32);
+ text('Date:',split+16,bottom-10,23,'#435653','left',right-split-32);
  }
  const img=Uint8Array.from(atob(c.toDataURL('image/jpeg',.94).split(',')[1]),ch=>ch.charCodeAt(0));
  const cmds='q 595 0 0 842 0 0 cm /Im0 Do Q\n';
@@ -69,19 +72,34 @@ window.PortalSalary=(()=>{
  function zip(files){let offset=0;const local=[],central=[];for(const [name,value] of Object.entries(files)){const n=bytes(name),b=value instanceof Uint8Array?value:bytes(value),sum=crc(b);const common=[u16(20),u16(0),u16(0),u16(0),u16(33),u32(sum),u32(b.length),u32(b.length),u16(n.length),u16(0)];const l=concat([u32(0x04034b50),...common,n,b]);central.push(concat([u32(0x02014b50),u16(20),...common,u16(0),u16(0),u16(0),u32(0),u32(offset),n]));local.push(l);offset+=l.length;}const cd=concat(central);return concat([...local,cd,u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(cd.length),u32(offset),u16(0)]);}
  function xlsx(r){
  const rows=[['FAZAN-E-MADINA BHARUCH'],['Salary Slip For The Month Of '+month(r)],...sections(r).flatMap(([title,items])=>[[title],...items])];
- const normal=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escape(v)+'</t></is></c>').join('')+'</row>').join('');
- const n=rows.length+2;
  const cell=(col,row,value,style)=>'<c r="'+col+row+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is></c>';
- const sigRow=(row,height,left,right,style)=>'<row r="'+row+'" ht="'+height+'" customHeight="1">'+cell('A',row,left,style)+cell('B',row,'',style)+cell('D',row,right,style)+'</row>';
+ const rowTag=(row,height,content)=>'<row r="'+row+'" ht="'+height+'" customHeight="1">'+content+'</row>';
+ const normal=rows.map((row,i)=>{
+   const n=i+1;
+   if(row.length===1){
+     const style=i===0?1:i===1?2:3;
+     return rowTag(n,i===0?30:i===1?24:25,cell('A',n,row[0],style));
+   }
+   return rowTag(n,21,cell('A',n,row[0],4)+cell('B',n,row[1],5));
+ }).join('');
+ const n=rows.length+2;
+ const sigRow=(row,height,left,right,style)=>rowTag(row,height,cell('A',row,left,style)+cell('B',row,'',style)+cell('C',row,right,style)+cell('D',row,'',style));
  const image=signatureData(r);
- const sig= image?(sigRow(n,34,signatureTitle,accountantTitle,1)+sigRow(n+1,54,'','',1)+sigRow(n+2,22,'Date :-       '+signatureDate(r),'Date :-',2)+
- '<row r="'+(n+3)+'" ht="20" customHeight="1">'+cell('A',n+3,managerName,3)+'</row>'+
- '<row r="'+(n+4)+'" ht="22" customHeight="1">'+cell('A',n+4,'('+majlisName+')',3)+'</row>') : '';
- const refs=rows.flatMap((r,i)=>r.length>1?['B'+(i+1)+':D'+(i+1)]:[]);
- if(image)for(let i=0;i<5;i++)refs.push('A'+(n+i)+':B'+(n+i));
+ const sig=image?(sigRow(n,31,signatureTitle,accountantTitle,6)+sigRow(n+1,84,'','',7)+sigRow(n+2,24,managerName,'',8)+sigRow(n+3,23,majlisName,'',9)+sigRow(n+4,25,'Date: '+signatureDate(r),'Date:',10)):'';
+ const refs=rows.map((r,i)=>r.length>1?'B'+(i+1)+':D'+(i+1):'A'+(i+1)+':D'+(i+1));
+ if(image)for(let i=0;i<5;i++)refs.push('A'+(n+i)+':B'+(n+i),'C'+(n+i)+':D'+(n+i));
  const merges='<mergeCells count="'+refs.length+'">'+refs.map(ref=>'<mergeCell ref="'+ref+'"/>').join('')+'</mergeCells>';
  const sheet=normal+sig;
- const styles='<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF111111"/><name val="Cambria"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF111111"/></left><right style="thin"><color rgb="FF111111"/></right><top style="thin"><color rgb="FF111111"/></top><bottom style="thin"><color rgb="FF111111"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ // Match the PDF's typography, tinted headings and fine rules throughout the workbook.
+ const font=(size,color,bold=false)=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="'+color+'"/><name val="Calibri"/></font>';
+ const fill=color=>'<fill><patternFill patternType="solid"><fgColor rgb="'+color+'"/><bgColor indexed="64"/></patternFill></fill>';
+ const edge=(name,on)=>'<'+name+(on?' style="thin"><color rgb="FFD5E1DE"/></'+name+'>':'/>');
+ const border=(l,r,t,b)=>'<border>'+edge('left',l)+edge('right',r)+edge('top',t)+edge('bottom',b)+'<diagonal/></border>';
+ const xf=(fontId,fillId,borderId,align,wrap=false)=>'<xf numFmtId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center"'+(wrap?' wrapText="1"':'')+'/></xf>';
+ const fonts=[font(11,'FF163C39'),font(19,'FF163C39',true),font(12,'FF435653'),font(12,'FF163C39',true),font(11,'FF435653'),font(11,'FF163C39',true)];
+ const borders=[border(false,false,false,false),border(false,false,false,true),border(true,true,true,true),border(true,true,false,false)];
+ const xfs=[xf(0,0,0,'left'),xf(1,0,0,'center'),xf(2,0,0,'center'),xf(3,2,0,'left'),xf(4,0,1,'left'),xf(5,0,1,'right'),xf(3,2,2,'center',true),xf(0,0,3,'center'),xf(5,0,3,'center'),xf(4,0,3,'center'),xf(5,0,2,'left')];
+ const styles='<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="'+fonts.length+'">'+fonts.join('')+'</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FFE4EEEC')+'</fills><borders count="'+borders.length+'">'+borders.join('')+'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
  const files={'[Content_Types].xml':'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
  '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -95,7 +113,7 @@ window.PortalSalary=(()=>{
    files['xl/worksheets/_rels/sheet1.xml.rels']='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>';
    files['xl/drawings/_rels/drawing1.xml.rels']='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/signature.png"/></Relationships>';
    // The blank signature row is n+1 in one-based numbering, so its drawing anchor row is n.
-   files['xl/drawings/drawing1.xml']='<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>1381125</xdr:colOff><xdr:row>'+n+'</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from><xdr:ext cx="990600" cy="624068"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="Nazim signature"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="990600" cy="624068"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
+   files['xl/drawings/drawing1.xml']='<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>1185862</xdr:colOff><xdr:row>'+n+'</xdr:row><xdr:rowOff>52387</xdr:rowOff></xdr:from><xdr:ext cx="1524000" cy="962025"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="Nazim signature"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1524000" cy="962025"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
  }
  return zip(files);
  }
