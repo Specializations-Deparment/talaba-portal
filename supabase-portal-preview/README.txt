@@ -1,4 +1,7 @@
-READ-ONLY TEST PREVIEW — not a production replacement.
-Upload the entire supabase-portal-preview folder to repository root. Do not overwrite root index.html.
-Login using existing Supabase password and username (UTF-8 hex mapped email), or full Supabase email.
-Original HTML/CSS retained. Read APIs connected. All mutations, salary exports, public sharing and push registration intentionally disabled. No legacy Apps Script fallback. No service role key. Browser session is memory-only. Test all three roles. Backend RPC inventory was an earlier snapshot; live behavior remains unverified.
+FINAL INTEGRATION CANDIDATE — isolated deployment.
+Requires FINAL-BACKEND.sql in the existing Supabase project.
+Upload contents into existing supabase-portal-preview folder, not repository root.
+No legacy Apps Script fallback; no privileged key. Session remains memory-only.
+Notifications require explicit permission on each device. Logout removes this
+device subscription; closing the app does not disable notifications.
+Live SQL, account access, scheduler and deployment still require verification.

@@ -640,8 +640,9 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-api.js"></script>
-</head>
+<script src="salary-export.js"></script>
+<script src="supabase-api.js?v=final1"></script>
+<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
 <body><div style="background:#fff3cd;color:#563b00;padding:8px;text-align:center;font:14px sans-serif">Supabase TEST — selected writes enabled; changes affect Supabase data</div>
 <header class="top">
 <button type="button" id="nativeBack" class="mobile-native" aria-label="Back" hidden><span>←</span></button>
@@ -768,7 +769,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
       <div class="t"><table id="log"></table></div>
     </section>
 
-    <section id="p_stuatt" class="panel" hidden>
+    <section id="p_stuatt" class="panel" hidden><div class="cbox" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" onclick="portalPushAction(true,this)">Enable notifications</button><button type="button" class="btn ghost sm" onclick="portalPushAction(false,this)">Disable notifications</button></div><button id="finalUnlock" type="button" class="btn ghost sm" hidden onclick="finalUnlockStudent(this)">Unlock selected student</button><p id="portalPushMsg" role="status" style="margin:8px 0 0"></p></div>
       <div class="att-form-box">
         <h2 style="color:var(--pri);margin-bottom:24px;text-align:center;">Submit Time Attendance</h2>
         <label class="f" id="timeStudentWrap" hidden><span id="timeStudentLabel">Student</span><select id="timeStudent" onchange="refreshTimePolicy()"></select></label>
@@ -923,7 +924,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span>Father Name (English)</span><input id="nfnEn"></label>
         <label class="f"><span>Aadhar Number</span><input id="nadhr"></label>
         <label class="f"><span data-i="user_l"></span><input id="nu" autocapitalize="off"></label>
-        <label class="f"><span data-i="pass_l"></span><input id="np"></label>
+        <label class="f" hidden><span data-i="pass_l"></span><input id="np" type="password" autocomplete="new-password"></label>
         <label class="f"><span data-i="role"></span><select id="nr"><option value="student" data-i="r_student"></option><option value="teacher" data-i="r_teacher"></option></select></label>
         <label class="f"><span data-i="cls"></span><input id="nc"></label>
         <label class="f"><span>Class (English)</span><input id="ncEn"></label>
@@ -1062,7 +1063,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <div id="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
-const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='50';
+const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-final-1';
 let chartLoadPromise=null, pendingAnalysisCharts=null; function ensureCharts(){ if(typeof Chart!=='undefined')return Promise.resolve();
   if(!chartLoadPromise)chartLoadPromise=new Promise((resolve,reject)=>{ const script=document.createElement('script'); script.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';script.async=true;
     script.onload=resolve;script.onerror=()=>{script.remove();chartLoadPromise=null;reject(new Error('Chart loading failed'));}; document.head.appendChild(script); });
@@ -1215,13 +1216,13 @@ async function confirmLogout() { if(confirm(t('msg_confirm_logout'))) { await Po
       loginAttempts++; if(loginAttempts >= 5) { startLockout(30);
       } else { msg.textContent = t('msg_login_wrong') + ` (${5-loginAttempts})`; }
     } else { msg.textContent = r.msg; }
-    return; } loginAttempts = 0;
+    return; } loginAttempts = 0; P=''; $('p').value='';
   if($('rememberMe').checked) { localStorage.setItem('savedUser', U); } else {
     localStorage.removeItem('savedUser'); } D=r; /* Use database class assignments. */
   try{ const saved = loadSFS('an') || {}; const validStatus = ['','ok','low','abs'];
     const validSortKeys = ['','name','entries','ov','att','mutalia','madaniPhool','qafila','test','deeni12','hazri','takhrij','tahqeeq','fatwe']; let changed = false; if(saved.status && !validStatus.includes(saved.status)){ SFS_AN.status = ''; changed = true; }
     if(saved.sort && saved.sort.key && !validSortKeys.includes(saved.sort.key)){ SFS_AN.sort = {key:'', dir:0}; changed = true; } if(changed) saveAnState(); }catch(e){}
-  $('login').hidden=true; $('app').hidden=false; $('user').hidden=false; $('tbU').hidden=D.me.role!='admin'; $('tbA').hidden=D.me.role=='student'; $('tbT').hidden=D.me.role=='student'; $('tbS').hidden=false;
+  $('login').hidden=true; $('app').hidden=false; $('user').hidden=false; $('tbU').hidden=D.me.role!='admin'; $('tbA').hidden=D.me.role=='student'; $('tbT').hidden=D.me.role!='admin'; $('tbS').hidden=false;
   $('tbStuAtt').hidden=false; $('tbSum').hidden=D.me.role!='student'; $('tbE').hidden=false; $('dt').value=$('tm').value=$('salMonth').value=$('sumMonth').value=new Date().toISOString().slice(0,7);
   $('sa_date').value=new Date().toISOString().slice(0,10); $('who').textContent=displayName(D.me)+' — '+t('r_'+D.me.role); fill(); checkSunday(); reorderTabs();
   if(D.me.role=='student'){ const anFilters=$('an_filters'); if(anFilters) anFilters.style.display='none'; const anSort=document.querySelector('#p_an .sfs-mobile-sort'); if(anSort) anSort.style.display='none';
@@ -1264,10 +1265,10 @@ function renderSalary(){ if(!D || !D.students) return; const m=$('salMonth').val
         let allApp = true; let allRej = true; att.forEach(a => {
             const app = String(a.approved || 'Pending'); if (app !== 'Approved') allApp = false; if (app !== 'Rejected') allRej = false;
         }); if (allApp) appStatus = 'Approved'; else if (allRej) appStatus = 'Rejected';
-    } const isApproved = appStatus === 'Approved'; let statusHtml = '';
+    } const isApproved = appStatus === 'Approved' && new Set(att.map(a=>a.date)).size===totalDaysInMonth; let statusHtml = '';
     if (appStatus === 'Pending') { statusHtml = `<span class="bd mid" style="margin-right:4px;">${t('app_pending')}</span> <button class="btn sm" style="background:var(--ok);" onclick="toggleApp('${s.username}','${m}','Approved')">${t('btn_approve')}</button> <button class="btn sm" style="background:var(--low);" onclick="toggleApp('${s.username}','${m}','Rejected')">${t('btn_reject')}</button>`; } else if (appStatus === 'Approved') {
         statusHtml = `<span class="bd ok" style="margin-right:4px;">${t('app_approved')}</span> <button class="btn sm" style="background:var(--mute);" onclick="toggleApp('${s.username}','${m}','Pending')">Reset</button>`; } else { statusHtml = `<span class="bd low" style="margin-right:4px;">${t('app_rejected')}</span> <button class="btn sm" style="background:var(--mute);" onclick="toggleApp('${s.username}','${m}','Pending')">Reset</button>`;
-    } if(D.me.role!=='admin')statusHtml=statusHtml.replace(/<button[\s\S]*?<\/button>/g,''); const markedDays=att.length;
+    } if(D.me.role==='student'||(D.me.role==='teacher'&&appStatus==='Approved'))statusHtml=statusHtml.replace(/<button[\s\S]*?<\/button>/g,''); const markedDays=att.length;
     let attColor=markedDays>=totalDaysInMonth?'var(--ok)':'var(--low)'; let attText=`<b style="color:${attColor};cursor:pointer;text-decoration:underline;" onclick="showMissingDays('${s.username}','${m}')">${markedDays} / ${totalDaysInMonth} days</b>`; let btnPublish='';
     if(D.me.role==='admin'){ btnPublish = isPublished 
             ? `<button class="btn danger sm" onclick="toggleRowPublish('${s.username}','${m}',false)">Unpublish</button>` 
@@ -1380,8 +1381,7 @@ function tsEdit(date, status, inRaw, outRaw, prec) { $('tsEditDate').textContent
   if (typeof renderSalary === 'function') renderSalary(); toast('Record updated ✓'); }
 // ========== END TIME SUMMARY MODAL ==========
 async function previewSalary(username,month){ toast('Loading Preview...'); const r=await call({action:'getSalaryPreview',username,month});
-  if(!r.ok){if(r.msg&&r.msg.includes('Hazri adhoori')) return showMissingDays(username,month);return toast(r.msg,1);} currentPreviewUser=username;currentPreviewMonth=month; const iframe=`<iframe style="width:100%;height:65vh;border:none;background:white;" srcdoc="${r.html.replace(/"/g,'&quot;')}"></iframe>`;
-  $('salPreviewContent').innerHTML=iframe;$('salPreviewModal').hidden=false; } function showMissingDays(username,month){
+  if(!r.ok){if(r.msg&&r.msg.includes('Hazri adhoori')) return showMissingDays(username,month);return toast(r.msg,1);} currentPreviewUser=username;currentPreviewMonth=month; const iframe=document.createElement('iframe'); iframe.style.cssText='width:100%;height:65vh;border:none;background:white;';iframe.setAttribute('sandbox','');iframe.srcdoc=r.html;$('salPreviewContent').replaceChildren(iframe);$('salPreviewModal').hidden=false; } function showMissingDays(username,month){
   const s=D.students.find(x=>String(x.username)===String(username));if(!s) return; const [year,m]=month.split('-').map(Number);const totalDays=new Date(year,m,0).getDate(); const userAtt=(D.attendanceRaw||[]).filter(a=>String(a.username)===String(username)&&String(a.date).slice(0,7)===month);
   const markedDates=new Set(userAtt.map(a=>String(a.date).slice(0,10))); let missing=[];for(let d=1;d<=totalDays;d++){const dateStr=`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!markedDates.has(dateStr)) missing.push(d);} let html=`<div style="background:var(--pri);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font:600 18px var(--serif);">Missing Days Details</h3><button onclick="document.getElementById('missingDaysModal').hidden=true" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;opacity:0.8;">✕</button></div><div style="padding:24px;">`;
   html+=`<p style="margin-bottom:12px;font-size:16px;"><b>Name:</b> ${esc(displayName(s))}</p><p style="margin-bottom:20px;font-size:16px;"><b>Month:</b> ${month}</p>`; if(!missing.length) html+=`<p style="color:var(--ok);font-weight:bold;font-size:16px;background:#E4F4EA;padding:12px;border-radius:8px;">Mubarak ho! Is mahine ki poori hazri lagi hui hai.</p>`; else {html+=`<p style="color:var(--low);font-weight:bold;margin-bottom:16px;">In ${missing.length} din ki hazri baqi hai:</p><div style="display:flex;flex-wrap:wrap;gap:10px;">`;missing.forEach(d=>{html+=`<span style="background:#FBE6E6;color:var(--low);padding:8px 14px;border-radius:8px;font-weight:600;border:1px solid #F6CDCD;font-size:14px;">${d} ${new Date(year,m-1,d).toLocaleString('default',{month:'short'})}</span>`;});html+=`</div>`;}
@@ -1392,14 +1392,14 @@ async function previewSalary(username,month){ toast('Loading Preview...'); const
   const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/pdf'}); const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();window.URL.revokeObjectURL(url);toast('PDF Downloaded!'); }
 async function downloadExcel(){ if(!currentPreviewUser) return; const btn=$('downloadExcelBtn');btn.disabled=true;btn.textContent='Downloading...';
   const r=await call({action:'downloadSalaryExcel',username:currentPreviewUser,month:currentPreviewMonth}); btn.disabled=false;btn.textContent='Download Excel'; if(!r.ok) return toast(r.msg,1);
-  const bc=atob(r.data),bn=new Array(bc.length);for(let i=0;i<bc.length;i++) bn[i]=bc.charCodeAt(i); const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/vnd.ms-excel'}); const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();window.URL.revokeObjectURL(url);toast('Excel Downloaded!');
+  const bc=atob(r.data),bn=new Array(bc.length);for(let i=0;i<bc.length;i++) bn[i]=bc.charCodeAt(i); const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();window.URL.revokeObjectURL(url);toast('Excel Downloaded!');
 } function timeSelectedStudent(){ if(!D?.me)return null;
   return D.me.role==='student'?D.students[0]:D.students.find(s=>String(s.username)===$('timeStudent').value); } function refreshTimePolicy(){
   if(!D?.me)return; const staff=D.me.role!=='student', sel=$('timeStudent'), old=sel.value; $('timeStudentWrap').hidden=!staff;
   $('timeStudentLabel').textContent=LG==='ur'?'طالب علم':'Student'; sel.innerHTML=D.students.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))}${s.timeLock?.locked?' 🔒':''}</option>`).join(''); if(D.students.some(s=>String(s.username)===old))sel.value=old;
-  const student=timeSelectedStudent(), locked=!!student?.timeLock?.locked; const notice=$('timePolicyNotice');notice.hidden=!locked; notice.textContent=LG==='ur'?(staff?'حاضری درج کرنے سے لاک کھل جائے گا۔':'چار ایام کی حاضری نہ ہونے کی وجہ سے حاضری بند ہے۔ استاد یا ناظم سے رابطہ کریں۔'):(staff?'Locked: submitting attendance will unlock this student.':'Attendance locked after four missed working days. Contact your teacher or admin.');
-  document.querySelector('#p_stuatt button[onclick="submitStuTimeAtt()"]').disabled=timeSaveBusy||!student||(!staff&&locked); $('sa_precaution').parentElement.hidden=D.me.role==='teacher'; if(D.me.role==='teacher')$('sa_precaution').value='';
-} function fill(){ /* Use database class assignments. */setVer();refreshTimePolicy();
+  const student=timeSelectedStudent(); const unlockBtn=document.getElementById('finalUnlock'); if(unlockBtn)unlockBtn.hidden=!staff||!student; const locked=!!student?.timeLock?.locked; const notice=$('timePolicyNotice');notice.hidden=!locked; notice.textContent=LG==='ur'?(staff?'حاضری درج کرنے سے لاک کھل جائے گا۔':'چار ایام کی حاضری نہ ہونے کی وجہ سے حاضری بند ہے۔ استاد یا ناظم سے رابطہ کریں۔'):(staff?'Locked: submitting attendance will unlock this student.':'Attendance locked after four missed working days. Contact your teacher or admin.');
+  document.querySelector('#p_stuatt button[onclick="submitStuTimeAtt()"]').disabled=timeSaveBusy||!student||(!staff&&locked); $('sa_precaution').parentElement.hidden=D.me.role!=='admin'; if(D.me.role!=='admin')$('sa_precaution').value='';
+} function fill(){ document.body.dataset.portalRole=D.me.role; /* Use database class assignments. */setVer();refreshTimePolicy();
   const sv=$('st').value,cv=$('cf').value,mv=$('mf').value,tv=$('tc').value; $('st').innerHTML=D.students.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))} (${esc(displayClass(s.class))})</option>`).join(''); if(sv)$('st').value=sv;
   const cl=[...new Set(D.students.map(s=>s.class))]; $('cf').innerHTML=`<option value="">${t('all_c')}</option>`+cl.map(c=>`<option value="${esc(c)}">${esc(displayClass(c))}</option>`).join(''); $('cf').value=cv;
   $('tc').innerHTML=cl.map(c=>`<option value="${esc(c)}">${esc(displayClass(c))}</option>`).join('');if(tv)$('tc').value=tv; const ms=[...new Set(D.entries.map(mon))].sort().reverse(); $('mf').innerHTML=`<option value="">${t('all_m')}</option>`+ms.map(m=>`<option>${m}</option>`).join('');
@@ -1416,7 +1416,7 @@ async function downloadExcel(){ if(!currentPreviewUser) return; const btn=$('dow
 const debouncedRenderUl=debounce(ulist,250); function resetUlFilters(){ if($('ul_q')) $('ul_q').value='';
   if($('ul_clear')) $('ul_clear').hidden=true; if($('ul_role')) $('ul_role').value=''; if($('ul_cls')) $('ul_cls').value='';
   ulist(); } const shareUrl=(cls)=>new URL('dashboard.html',location.href).href.split('?')[0]+'?k='+D.share+(cls?'&cls='+encodeURIComponent(cls):'');
-function shareBox(){ const b=$('sharebox');if(!b) return; if(D.share===undefined){b.innerHTML=`<h5 style="margin:0 0 8px;font:700 17px var(--serif);color:var(--pri)">${t('pl_h')}</h5><p class="note">${t('pl_old')}</p>`;return;}
+function shareBox(){ const b=$('sharebox');if(!b) return; b.hidden=true;return; if(D.share===undefined){b.innerHTML=`<h5 style="margin:0 0 8px;font:700 17px var(--serif);color:var(--pri)">${t('pl_h')}</h5><p class="note">${t('pl_old')}</p>`;return;}
   let html=`<h5 style="margin:0 0 8px;font:700 17px var(--serif);color:var(--pri)">${t('pl_h')}</h5><p class="note" style="margin-bottom:16px;">${t('pl_note')}</p>`; if(D.share){ html+=`<div class="row"><input id="shl" readonly dir="ltr" style="flex:1;min-width:260px;border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#f9fafa;font-family:monospace;" value="${esc(shareUrl())}"><button class="btn sm" onclick="copyShare('shl')">${t('pl_copy')}</button><a class="btn ghost sm" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(shareUrl())}">${t('pl_open')}</a></div><div class="row" style="margin-top:16px;"><button class="btn ghost sm" onclick="mkShare(true)">${t('pl_new')}</button><button class="btn danger sm" onclick="offShare()">${t('pl_off')}</button></div>`;
     if(D.classes && D.classes.length){ html+=`<h5 style="margin:32px 0 8px;font:700 17px var(--serif);color:var(--pri)">Class-wise Links (Har Class ka Alag Dashboard)</h5><p class="note">In links ko copy karke apni marzi se share karein. Har link sirf apni class ka data dikhayega.</p><div class="grid" style="margin-top:16px">`; D.classes.forEach(c=>{const link=shareUrl(c.class);html+=`<div class="cbox" style="padding:16px;background:#f9fafa;box-shadow:none;"><b style="font-size:15px;color:var(--pri)">${esc(displayClass(c.class))}</b><div class="row" style="margin-top:10px"><input readonly value="${esc(link)}" onclick="this.select()" style="flex:1;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fff;font-family:monospace;"></div><button class="btn sm" style="margin-top:10px;width:100%" onclick="copyShare('link_${esc(c.class)}')" id="link_${esc(c.class)}" data-url="${esc(link)}">Copy Link</button></div>`;});
       html+=`</div>`; } } else {html+=`<p class="note">${t('pl_none')}</p><div class="row"><button class="btn sm" onclick="mkShare(false)">${t('pl_create')}</button></div>`;}
@@ -1500,7 +1500,7 @@ function resetTlistFilters(){if($('tlist_q')) $('tlist_q').value='';if($('tlist_
 async function delT(r){ const x=await call({action:'delTarget',cls:r.class,month:String(r.month).slice(0,7)}); if(!x.ok) return toast(x.msg,1);D=x;fill();toast(t('ok_delT'));
 } function loadT(){const c=$('tc').value,m=$('tm').value,r=trow(c,m),tv=r?tjo(r):{},on=new Set(fset(c,m));$('t_f').innerHTML=D.keys.filter(k=>k!='photo').map(k=>`<div class="pr${on.has(k)?'':' off'}"><label class="lb"><input type="checkbox" value="${k}" ${on.has(k)?'checked':''} onchange="tgl(this)"><span>${esc(L(k))}</span></label><input class="tin" inputmode="numeric" autocomplete="off" placeholder="${t('target')}" value="${tv[k]||''}" ${on.has(k)?'':'disabled'}></div>`).join('');} function tgl(cb){const r=cb.closest('.pr');r.classList.toggle('off',!cb.checked);r.querySelector('.tin').disabled=!cb.checked;}
 function copyPrev(){const c=$('tc').value,m=$('tm').value;const p=D.targets.filter(x=>x.class==c&&String(x.month).slice(0,7)<m).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0];if(!p) return toast(t('no_prev'),1);const on=new Set(p.fields?String(p.fields).split(','):fk(cfg(c))),tv=tjo(p);document.querySelectorAll('#t_f .pr').forEach(r=>{const cb=r.querySelector('input[type=checkbox]');cb.checked=on.has(cb.value);tgl(cb);r.querySelector('.tin').value=tv[cb.value]||'';});} async function setT(){const fields=[],tj={};document.querySelectorAll('#t_f .pr').forEach(r=>{const cb=r.querySelector('input[type=checkbox]');if(!cb.checked)return;fields.push(cb.value);const v=num(r.querySelector('.tin').value);if(v>0)tj[cb.value]=v;});if(!fields.length) return toast(t('sel_one'),1);const r=await call({action:'setTarget',cls:$('tc').value,month:$('tm').value,fields,tj});if(!r.ok) return toast(r.msg,1);D=r;fill();toast(t('ok_setup'));} let editingUser = null;
-function editUser(username) { const u = D.users.find(x => x.username === username); if(!u) return;
+function editUser(username) { const u = D.users.find(x => x.username === username); if(!u) return; if(u.role!=='student')return toast('Manage staff in Supabase Auth.',1);
   editingUser = username; $('nn').value = u.name || ''; $('nnEn').value = u.nameEn || '';
   $('nfn').value = u.fatherName || ''; $('nfnEn').value = u.fatherNameEn || ''; $('nadhr').value = u.aadhar || '';
   $('nu').value = u.username || ''; $('nu').disabled = true; $('np').value = '';
@@ -1524,7 +1524,7 @@ function editUser(username) { const u = D.users.find(x => x.username === usernam
   if(unusual) { if(!confirm(t('msg_unusual'))) return; }
   const btn = $('savebtn'); btn.disabled = true; const oldText = btn.textContent;
   btn.innerHTML = '<span class="save-spinner" style="border-color:var(--pri);border-top-color:#fff"></span> ' + t('save'); try { const r=await call({action:'add',student:$('st').value,date:m,vals,note:$('no').value});
-    if(!r.ok) { toast(t('msg_save_fail'),1); return;
+    if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return;
     } fields.u=null;FORCEM=$('dt').value;D=r;$('no').value='';fill(); const sent=JSON.stringify(vals),ms=D.entries.filter(x=>x.username==$('st').value&&mon(x)==$('dt').value),ne=ms[ms.length-1];
     const okS=!r.dbg||r.dbg.stored===sent,okC=ne&&Object.keys(vals).every(k=>V(ne)[k]===vals[k]); if(!okS||!okC){alert('The numbers were NOT stored correctly.\n\nSent: '+sent+'\nStored by the server: '+(r.dbg?r.dbg.stored:'(old server)'));return;} localStorage.removeItem('draft_perf_' + sx.username + '_' + m);
     toast(t('ok_perf')+': '+Object.entries(vals).map(([k,v])=>L(k)+' '+v).join(', ')); } catch(e) { toast(t('msg_save_fail'), 1);
@@ -1551,8 +1551,8 @@ function editUser(username) { const u = D.users.find(x => x.username === usernam
       account:$('nacc').value, ifsc:$('nifsc').value, bank:$('nbank').value,
       nameEn:$('nnEn').value, classEn:$('ncEn').value, fatherName:$('nfn').value,
       fatherNameEn:$('nfnEn').value, aadhar:$('nadhr').value
-    }); if(!r.ok) { toast(t('msg_save_fail'),1); return; }
-    D=r;fill(); ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); toast(t('ok_user') + ' ✓');
+    }); if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return; }
+    D=r;fill(); ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); toast('Student saved. Create and link Supabase Auth login before use.');
   } catch(e) { toast(t('msg_save_fail'), 1); } finally {
     btn.disabled = false; btn.textContent = oldText; }
 } const canE=e=>e.id&&(D.me.role=='admin'||(D.me.role=='teacher'&&D.me.class==e.class)); function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}"></label>`).join('');$('md').hidden=false;}
@@ -1711,7 +1711,7 @@ function schedule(){if(!pending){pending=true;requestAnimationFrame(sync);}} new
 <div style="display:flex;gap:8px"><button type="button" class="btn ghost" id="nativeLogoutNo" style="flex:1;min-height:48px"></button><button type="button" class="btn" id="nativeLogoutYes" style="flex:1;min-height:48px"></button></div></dialog>
 <style>#nativeLogoutDialog::backdrop{background:rgba(0,0,0,.55)}</style>
 <script>
-(()=>{const d=document.getElementById('nativeLogoutDialog');document.getElementById('nativeLogoutNo').onclick=()=>d.close();document.getElementById('nativeLogoutYes').onclick=()=>{window.nativeConfirmedLogout=true;d.close();try{U='';P='';D=null;}catch(e){console.error(e);}try{document.querySelectorAll('.md').forEach(x=>x.hidden=true);for(const k of ['app','user'])document.getElementById(k).hidden=true;const l=document.getElementById('login');l.hidden=false;l.inert=false;document.getElementById('app').inert=false;document.querySelector('.top').inert=false;document.getElementById('p').value='';document.querySelector('.top .ttl').textContent=t('title');}finally{location.reload();}};})(); </script><style>
+(()=>{const d=document.getElementById('nativeLogoutDialog');document.getElementById('nativeLogoutNo').onclick=()=>d.close();document.getElementById('nativeLogoutYes').onclick=async()=>{await PortalAPI.logout();window.nativeConfirmedLogout=true;d.close();try{U='';P='';D=null;}catch(e){console.error(e);}try{document.querySelectorAll('.md').forEach(x=>x.hidden=true);for(const k of ['app','user'])document.getElementById(k).hidden=true;const l=document.getElementById('login');l.hidden=false;l.inert=false;document.getElementById('app').inert=false;document.querySelector('.top').inert=false;document.getElementById('p').value='';document.querySelector('.top .ttl').textContent=t('title');}finally{location.reload();}};})(); </script><style>
 #native4Refresh{display:none}
 @media screen and (max-width:768px){
 #native4Refresh:not([hidden]){display:flex;position:fixed;top:calc(56px + env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,var(--pull,0px));z-index:1050;align-items:center;gap:8px;padding:10px 16px;border-radius:24px;background:var(--card);color:var(--pri);border:1px solid var(--line);pointer-events:none;font-size:14px;white-space:nowrap}
@@ -1764,5 +1764,8 @@ loadAtt=async function(...args){const box=document.getElementById('attbl'),show=
  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']}); if(mobile.addEventListener)mobile.addEventListener('change',sync);else mobile.addListener(sync); if(mobile.matches){splash.hidden=false;setTimeout(()=>{splash.hidden=true},650)}
  sync(); if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA registration failed',e));} })();
 </script>
-</body>
+<script>
+ async function finalUnlockStudent(btn){const s=timeSelectedStudent();if(!s||!confirm('Unlock attendance for '+s.name+'?'))return;btn.disabled=true;try{const r=await call({action:'unlockTimeAttendance',username:s.username});if(!r.ok)return toast(r.msg,1);D=r;fill();toast('Attendance unlocked.');}finally{btn.disabled=false;}}
+ async function portalPushAction(enable,btn){btn.disabled=true;try{document.getElementById('portalPushMsg').textContent=await (enable?PortalAPI.enableNotifications():PortalAPI.disableNotifications());}catch(e){document.getElementById('portalPushMsg').textContent=e.message;}finally{btn.disabled=false;}}
+ </script></body>
 </html>

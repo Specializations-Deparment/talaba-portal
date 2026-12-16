@@ -639,8 +639,9 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-api.js"></script>
-</head>
+<script src="salary-export.js"></script>
+<script src="supabase-api.js?v=final1"></script>
+<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
 <body><div style="background:#fff3cd;color:#563b00;padding:8px;text-align:center;font:14px sans-serif">Supabase TEST — selected writes enabled; changes affect Supabase data</div>
 <header class="top">
 <button type="button" id="nativeBack" class="mobile-native" aria-label="Back" hidden><span>←</span></button>
@@ -767,7 +768,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
       <div class="t"><table id="log"></table></div>
     </section>
 
-    <section id="p_stuatt" class="panel" hidden>
+    <section id="p_stuatt" class="panel" hidden><div class="cbox" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" onclick="portalPushAction(true,this)">Enable notifications</button><button type="button" class="btn ghost sm" onclick="portalPushAction(false,this)">Disable notifications</button></div><button id="finalUnlock" type="button" class="btn ghost sm" hidden onclick="finalUnlockStudent(this)">Unlock selected student</button><p id="portalPushMsg" role="status" style="margin:8px 0 0"></p></div>
       <div class="att-form-box">
         <h2 style="color:var(--pri);margin-bottom:24px;text-align:center;">Submit Time Attendance</h2>
         <label class="f" id="timeStudentWrap" hidden><span id="timeStudentLabel">Student</span><select id="timeStudent" onchange="refreshTimePolicy()"></select></label>
@@ -922,7 +923,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span>Father Name (English)</span><input id="nfnEn"></label>
         <label class="f"><span>Aadhar Number</span><input id="nadhr"></label>
         <label class="f"><span data-i="user_l"></span><input id="nu" autocapitalize="off"></label>
-        <label class="f"><span data-i="pass_l"></span><input id="np"></label>
+        <label class="f" hidden><span data-i="pass_l"></span><input id="np" type="password" autocomplete="new-password"></label>
         <label class="f"><span data-i="role"></span><select id="nr"><option value="student" data-i="r_student"></option><option value="teacher" data-i="r_teacher"></option></select></label>
         <label class="f"><span data-i="cls"></span><input id="nc"></label>
         <label class="f"><span>Class (English)</span><input id="ncEn"></label>
@@ -1524,7 +1525,7 @@ async function login(e){
 
   $('login').hidden=true; $('app').hidden=false; $('user').hidden=false;
   $('tbU').hidden=D.me.role!='admin'; $('tbA').hidden=D.me.role=='student';
-  $('tbT').hidden=D.me.role=='student'; $('tbS').hidden=false;
+  $('tbT').hidden=D.me.role!='admin'; $('tbS').hidden=false;
   $('tbStuAtt').hidden=false; $('tbSum').hidden=D.me.role!='student';
   $('tbE').hidden=false;
   $('dt').value=$('tm').value=$('salMonth').value=$('sumMonth').value=new Date().toISOString().slice(0,7);
@@ -1660,7 +1661,7 @@ function renderSalary(){
         if (allApp) appStatus = 'Approved';
         else if (allRej) appStatus = 'Rejected';
     }
-    const isApproved = appStatus === 'Approved';
+    const isApproved = appStatus === 'Approved' && new Set(att.map(a=>a.date)).size===totalDaysInMonth;
     
     let statusHtml = '';
     if (appStatus === 'Pending') {
@@ -1671,7 +1672,7 @@ function renderSalary(){
         statusHtml = `<span class="bd low" style="margin-right:4px;">${t('app_rejected')}</span> <button class="btn sm" style="background:var(--mute);" onclick="toggleApp('${s.username}','${m}','Pending')">Reset</button>`;
     }
 
-    if(D.me.role!=='admin')statusHtml=statusHtml.replace(/<button[\s\S]*?<\/button>/g,'');
+    if(D.me.role==='student'||(D.me.role==='teacher'&&appStatus==='Approved'))statusHtml=statusHtml.replace(/<button[\s\S]*?<\/button>/g,'');
     const markedDays=att.length;
     let attColor=markedDays>=totalDaysInMonth?'var(--ok)':'var(--low)';
     let attText=`<b style="color:${attColor};cursor:pointer;text-decoration:underline;" onclick="showMissingDays('${s.username}','${m}')">${markedDays} / ${totalDaysInMonth} days</b>`;
@@ -1929,8 +1930,7 @@ async function previewSalary(username,month){
   const r=await call({action:'getSalaryPreview',username,month});
   if(!r.ok){if(r.msg&&r.msg.includes('Hazri adhoori')) return showMissingDays(username,month);return toast(r.msg,1);}
   currentPreviewUser=username;currentPreviewMonth=month;
-  const iframe=`<iframe style="width:100%;height:65vh;border:none;background:white;" srcdoc="${r.html.replace(/"/g,'&quot;')}"></iframe>`;
-  $('salPreviewContent').innerHTML=iframe;$('salPreviewModal').hidden=false;
+  const iframe=document.createElement('iframe'); iframe.style.cssText='width:100%;height:65vh;border:none;background:white;';iframe.setAttribute('sandbox','');iframe.srcdoc=r.html;$('salPreviewContent').replaceChildren(iframe);$('salPreviewModal').hidden=false;
 }
 function showMissingDays(username,month){
   const s=D.students.find(x=>String(x.username)===String(username));if(!s) return;
@@ -1964,7 +1964,7 @@ async function downloadExcel(){
   btn.disabled=false;btn.textContent='Download Excel';
   if(!r.ok) return toast(r.msg,1);
   const bc=atob(r.data),bn=new Array(bc.length);for(let i=0;i<bc.length;i++) bn[i]=bc.charCodeAt(i);
-  const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/vnd.ms-excel'});
+  const ba=new Uint8Array(bn),blob=new Blob([ba],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const url=window.URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=r.filename;a.click();window.URL.revokeObjectURL(url);toast('Excel Downloaded!');
 }
 function timeSelectedStudent(){
@@ -1978,7 +1978,7 @@ function refreshTimePolicy(){
   $('timeStudentLabel').textContent=LG==='ur'?'طالب علم':'Student';
   sel.innerHTML=D.students.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))}${s.timeLock?.locked?' 🔒':''}</option>`).join('');
   if(D.students.some(s=>String(s.username)===old))sel.value=old;
-  const student=timeSelectedStudent(), locked=!!student?.timeLock?.locked;
+  const student=timeSelectedStudent(); const unlockBtn=document.getElementById('finalUnlock'); if(unlockBtn)unlockBtn.hidden=!staff||!student; const locked=!!student?.timeLock?.locked;
   const notice=$('timePolicyNotice');notice.hidden=!locked;
   notice.textContent=LG==='ur'?(staff?'حاضری درج کرنے سے لاک کھل جائے گا۔':'چار ایام کی حاضری نہ ہونے کی وجہ سے حاضری بند ہے۔ استاد یا ناظم سے رابطہ کریں۔'):(staff?'Locked: submitting attendance will unlock this student.':'Attendance locked after four missed working days. Contact your teacher or admin.');
   document.querySelector('#p_stuatt button[onclick="submitStuTimeAtt()"]').disabled=timeSaveBusy||!student||(!staff&&locked);
@@ -2291,7 +2291,7 @@ async function setT(){const fields=[],tj={};document.querySelectorAll('#t_f .pr'
 let editingUser = null;
 function editUser(username) {
   const u = D.users.find(x => x.username === username);
-  if(!u) return;
+  if(!u) return; if(u.role!=='student')return toast('Manage staff in Supabase Auth.',1);
   editingUser = username;
   
   $('nn').value = u.name || '';
@@ -2458,10 +2458,10 @@ async function addUser(){
       fatherNameEn:$('nfnEn').value,
       aadhar:$('nadhr').value
     });
-    if(!r.ok) { toast(t('msg_save_fail'),1); return; }
+    if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return; }
     D=r;fill();
     ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
-    toast(t('ok_user') + ' ✓');
+    toast('Student saved. Create and link Supabase Auth login before use.');
   } catch(e) {
     toast(t('msg_save_fail'), 1);
   } finally {
@@ -2903,7 +2903,7 @@ new MutationObserver(rs=>{if(rs.some(r=>!fab.contains(r.target)&&!([...segments.
 <div style="display:flex;gap:8px"><button type="button" class="btn ghost" id="nativeLogoutNo" style="flex:1;min-height:48px"></button><button type="button" class="btn" id="nativeLogoutYes" style="flex:1;min-height:48px"></button></div></dialog>
 <style>#nativeLogoutDialog::backdrop{background:rgba(0,0,0,.55)}</style>
 <script>
-(()=>{const d=document.getElementById('nativeLogoutDialog');document.getElementById('nativeLogoutNo').onclick=()=>d.close();document.getElementById('nativeLogoutYes').onclick=()=>{window.nativeConfirmedLogout=true;d.close();try{U='';P='';D=null;}catch(e){console.error(e);}try{document.querySelectorAll('.md').forEach(x=>x.hidden=true);for(const k of ['app','user'])document.getElementById(k).hidden=true;const l=document.getElementById('login');l.hidden=false;l.inert=false;document.getElementById('app').inert=false;document.querySelector('.top').inert=false;document.getElementById('p').value='';document.querySelector('.top .ttl').textContent=t('title');}finally{location.reload();}};})();
+(()=>{const d=document.getElementById('nativeLogoutDialog');document.getElementById('nativeLogoutNo').onclick=()=>d.close();document.getElementById('nativeLogoutYes').onclick=async()=>{await PortalAPI.logout();window.nativeConfirmedLogout=true;d.close();try{U='';P='';D=null;}catch(e){console.error(e);}try{document.querySelectorAll('.md').forEach(x=>x.hidden=true);for(const k of ['app','user'])document.getElementById(k).hidden=true;const l=document.getElementById('login');l.hidden=false;l.inert=false;document.getElementById('app').inert=false;document.querySelector('.top').inert=false;document.getElementById('p').value='';document.querySelector('.top .ttl').textContent=t('title');}finally{location.reload();}};})();
 </script><style>
 #native4Refresh{display:none}
 @media screen and (max-width:768px){
@@ -3017,5 +3017,8 @@ loadAtt=async function(...args){const box=document.getElementById('attbl'),show=
  if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA registration failed',e));}
 })();
 </script>
-</body>
+<script>
+ async function finalUnlockStudent(btn){const s=timeSelectedStudent();if(!s||!confirm('Unlock attendance for '+s.name+'?'))return;btn.disabled=true;try{const r=await call({action:'unlockTimeAttendance',username:s.username});if(!r.ok)return toast(r.msg,1);D=r;fill();toast('Attendance unlocked.');}finally{btn.disabled=false;}}
+ async function portalPushAction(enable,btn){btn.disabled=true;try{document.getElementById('portalPushMsg').textContent=await (enable?PortalAPI.enableNotifications():PortalAPI.disableNotifications());}catch(e){document.getElementById('portalPushMsg').textContent=e.message;}finally{btn.disabled=false;}}
+ </script></body>
 </html>
