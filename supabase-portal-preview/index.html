@@ -640,8 +640,8 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="salary-export.js"></script>
-<script src="supabase-api.js?v=lock2"></script>
+<script src="salary-export.js?v=staffsign4"></script>
+<script src="supabase-api.js?v=staffsign4"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
 <body>
 <header class="top">
@@ -1063,7 +1063,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <div id="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
-const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-lock-2';
+const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-staff-sign-4';
 let chartLoadPromise=null, pendingAnalysisCharts=null; function ensureCharts(){ if(typeof Chart!=='undefined')return Promise.resolve();
   if(!chartLoadPromise)chartLoadPromise=new Promise((resolve,reject)=>{ const script=document.createElement('script'); script.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';script.async=true;
     script.onload=resolve;script.onerror=()=>{script.remove();chartLoadPromise=null;reject(new Error('Chart loading failed'));}; document.head.appendChild(script); });

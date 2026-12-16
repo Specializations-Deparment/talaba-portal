@@ -25,9 +25,6 @@ window.PortalSalary=(()=>{
  function loadSignature(r){const url=signatureURL(r);if(!url)return Promise.resolve(null);
    return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Signature could not be loaded'));image.src=url;});
  }
- function signatureHTML(r){
-   return '<section class="signatures"><div><div class="sigbox"><div class="sigheading">'+escape(signatureTitle)+'</div><div class="sigspace">'+(signatureURL(r)?'<img alt="Nazim signature" src="'+signatureURL(r)+'">':'')+'</div><div class="sigdate">Date :- <strong>'+escape(signatureDate(r))+'</strong></div></div><div class="sigperson">'+escape(managerName)+'</div><div class="sigmajlis">('+escape(majlisName)+')</div></div><div><div class="sigbox"><div class="sigheading">'+escape(accountantTitle)+'</div><div class="sigspace"></div><div class="sigdate">Date :-</div></div></div></section>';
- }
  const file=r=>[r.username,r.nameEn||r.name,r.classEn||r.class,'Salary Slip For The Month Of '+month(r),'Salary Slip'].map(s=>String(s||'N-A').replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').trim().replace(/[. ]+$/,'')).join(' - ');
  function sections(r){return [
  ['Student details',[['Code',r.username],['Student',r.nameEn||r.name],['Father’s name',r.fatherNameEn||r.fatherName],['Class',r.classEn||r.class],...(['aadhar','bank','account','ifsc'].filter(k=>Object.hasOwn(r,k)).map(k=>[{aadhar:'Aadhaar',bank:'Bank',account:'Account',ifsc:'IFSC'}[k],r[k]||'—']))]],
@@ -35,7 +32,7 @@ window.PortalSalary=(()=>{
  ['Deduction details',[['Leave deduction',money(r.leaveDeduction)],['Absent deduction',money(r.absentDeduction)],['Short minutes deduction',money(r.lateDeduction)],['Precaution',money(r.precaution)],['Total deduction',money(r.totalDeduction)]]],
  ['Salary summary',[['Basic salary',money(r.basicSalary)],['Per day',money(r.perDay)],['Net salary',money(r.netSalary)]]]
  ];}
- function html(r){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}.signatures{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:9%;align-items:start;color:#111;font-family:Georgia,serif;break-inside:avoid}.sigbox{border:1px solid #111}.sigheading{font-size:14px;font-weight:bold;text-align:center;min-height:44px;padding:4px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #111}.sigspace{height:64px;display:flex;align-items:center;justify-content:center}.sigspace img{max-height:60px;max-width:90%;object-fit:contain}.sigdate{border-top:1px solid #111;padding:5px;font-weight:bold;font-size:13px;min-height:18px}.sigdate strong{margin-left:12px}.sigperson{text-align:center;font:600 12px system-ui;margin-top:5px}.sigmajlis{text-align:center;font-size:13px;font-weight:bold;margin-top:6px}</style><h1>FAZAN-E-MADINA BHARUCH</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>'+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+signatureHTML(r)+'</html>';}
+ function html(r){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}.signatures{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:9%;align-items:start;color:#111;font-family:Georgia,serif;break-inside:avoid}.sigbox{border:1px solid #111}.sigheading{font-size:14px;font-weight:bold;text-align:center;min-height:44px;padding:4px 6px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #111}.sigspace{height:64px;display:flex;align-items:center;justify-content:center}.sigspace img{max-height:60px;max-width:90%;object-fit:contain}.sigdate{border-top:1px solid #111;padding:5px;font-weight:bold;font-size:13px;min-height:18px}.sigdate strong{margin-left:12px}.sigperson{text-align:center;font:600 12px system-ui;margin-top:5px}.sigmajlis{text-align:center;font-size:13px;font-weight:bold;margin-top:6px}</style><h1>FAZAN-E-MADINA BHARUCH</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>'+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
  const enc=new TextEncoder(); const bytes=s=>enc.encode(s); const concat=parts=>{const out=new Uint8Array(parts.reduce((n,b)=>n+b.length,0));let i=0;for(const b of parts){out.set(b,i);i+=b.length;}return out;};
  const base64=b=>{let out='';for(let i=0;i<b.length;i+=16384)out+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(out);};
  function pdf(r,signature){
@@ -43,6 +40,7 @@ window.PortalSalary=(()=>{
  const text=(s,a,b,size=26,color='#163c39',align='left',max=1080)=>{x.font='600 '+size+'px Arial, sans-serif';x.fillStyle=color;x.textAlign=align;x.fillText(String(s??'—'),a,b,max);};
  text('FAZAN-E-MADINA BHARUCH',620,90,39,'#163c39','center');text('Salary Slip For The Month Of '+month(r),620,137,29,'#365955','center');
  let y=183;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=48;}y+=15;}
+ if(signature){
  // Signature boxes: blank spaces for actual handwritten signatures.
  const top=y+14, head=44, blank=64, footer=35, h=head+blank+footer;
  x.strokeStyle='#111';x.lineWidth=2;
@@ -60,6 +58,7 @@ window.PortalSalary=(()=>{
 
  text(managerName,395,top+h+30,24,'#111','center',650);
  text('('+majlisName+')',395,top+h+60,24,'#111','center',650);
+ }
  const img=Uint8Array.from(atob(c.toDataURL('image/jpeg',.94).split(',')[1]),ch=>ch.charCodeAt(0));
  const cmds='q 595 0 0 842 0 0 cm /Im0 Do Q\n';
  const objects=[bytes('<< /Type /Catalog /Pages 2 0 R >>'),bytes('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),bytes('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'),concat([bytes('<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n'),img,bytes('\nendstream')]),bytes('<< /Length '+bytes(cmds).length+' >>\nstream\n'+cmds+'endstream')];
@@ -74,16 +73,16 @@ window.PortalSalary=(()=>{
  const n=rows.length+2;
  const cell=(col,row,value,style)=>'<c r="'+col+row+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is></c>';
  const sigRow=(row,height,left,right,style)=>'<row r="'+row+'" ht="'+height+'" customHeight="1">'+cell('A',row,left,style)+cell('B',row,'',style)+cell('D',row,right,style)+'</row>';
- const sig= sigRow(n,34,signatureTitle,accountantTitle,1)+sigRow(n+1,54,'','',1)+sigRow(n+2,22,'Date :-       '+signatureDate(r),'Date :-',2)+
+ const image=signatureData(r);
+ const sig= image?(sigRow(n,34,signatureTitle,accountantTitle,1)+sigRow(n+1,54,'','',1)+sigRow(n+2,22,'Date :-       '+signatureDate(r),'Date :-',2)+
  '<row r="'+(n+3)+'" ht="20" customHeight="1">'+cell('A',n+3,managerName,3)+'</row>'+
- '<row r="'+(n+4)+'" ht="22" customHeight="1">'+cell('A',n+4,'('+majlisName+')',3)+'</row>';
+ '<row r="'+(n+4)+'" ht="22" customHeight="1">'+cell('A',n+4,'('+majlisName+')',3)+'</row>') : '';
  const refs=rows.flatMap((r,i)=>r.length>1?['B'+(i+1)+':D'+(i+1)]:[]);
- for(let i=0;i<5;i++)refs.push('A'+(n+i)+':B'+(n+i));
+ if(image)for(let i=0;i<5;i++)refs.push('A'+(n+i)+':B'+(n+i));
  const merges='<mergeCells count="'+refs.length+'">'+refs.map(ref=>'<mergeCell ref="'+ref+'"/>').join('')+'</mergeCells>';
  const sheet=normal+sig;
  const styles='<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF111111"/><name val="Cambria"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF111111"/></left><right style="thin"><color rgb="FF111111"/></right><top style="thin"><color rgb="FF111111"/></top><bottom style="thin"><color rgb="FF111111"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
- const image=signatureData(r);
  const files={'[Content_Types].xml':'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
  '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
  'xl/workbook.xml':'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Salary Slip" sheetId="1" r:id="rId1"/></sheets></workbook>',
