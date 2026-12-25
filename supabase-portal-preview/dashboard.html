@@ -639,8 +639,8 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="salary-export.js?v=staffsign5"></script>
-<script src="supabase-api.js?v=staffsign5"></script>
+<script src="salary-export.js?v=staffsign6"></script>
+<script src="supabase-api.js?v=staffsign6"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
 <body>
 <header class="top">
@@ -793,7 +793,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </select>
         </label>
         <div id="timeInputsDiv">
-          <label class="f"><span>IN TIME (08:00 AM - 11:59 AM)</span><input type="time" id="sa_in" min="08:00" max="11:59" style="margin-bottom:20px;"></label>
+          <label class="f"><span>IN TIME (08:00 AM - 04:00 PM)</span><input type="time" id="sa_in" min="08:00" max="16:00" style="margin-bottom:20px;"></label>
           <label class="f"><span>OUT TIME (12:00 PM - 04:00 PM)</span><input type="time" id="sa_out" min="12:00" max="16:00" style="margin-bottom:20px;"></label>
         </div>
         <label class="f"><span>PRECAUTIONARY DEDUCTION (OPTIONAL)</span><input type="number" id="sa_precaution" placeholder="Enter amount" style="margin-bottom:24px;"></label>
@@ -1027,7 +1027,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
     </label>
     
     <div id="te_timewrap">
-      <label class="f" style="margin-bottom:10px;"><span>IN Time (08:00 AM - 11:59 AM)</span><input type="time" id="te_in" min="08:00" max="11:59"></label>
+      <label class="f" style="margin-bottom:10px;"><span>IN Time (08:00 AM - 04:00 PM)</span><input type="time" id="te_in" min="08:00" max="16:00"></label>
       <label class="f" style="margin-bottom:10px;"><span>OUT Time (12:00 PM - 04:00 PM)</span><input type="time" id="te_out" min="12:00" max="16:00"></label>
     </div>
     
@@ -1065,7 +1065,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <script>
 const API='supabase-only';
 let U,P,D,CH=[],TT,EXP=[],EID;
-const VER='SB-staff-sign-5';
+const VER='SB-staff-sign-6';
 
 let chartLoadPromise=null, pendingAnalysisCharts=null;
 function ensureCharts(){
@@ -1589,8 +1589,9 @@ async function submitStuTimeAtt(){
   const hideTime=["Leave", "Absent", "Qafila", "Haftawar Tatti", "Ashura", "Milad Celebration", "Gyarhveen Sharif", "Day of Arafah", "Eid-ul-Adha", "Independence Day"].includes(st);
   const inT=hideTime?"":$('sa_in').value, outT=hideTime?"":$('sa_out').value, prec=$('sa_precaution').value;
   if(!dt) return toast('Date select karein',1);
-  if(inT){ const m=parseInt(inT.split(':')[0])*60+parseInt(inT.split(':')[1]); if(m<480) return toast('Roster Error: IN Time 08:00 AM se pehle ka nahi ho sakta!',1); if(m>=720) return toast('Roster Error: IN Time subah (AM) ka hona chahiye!',1); }
+  if(inT){ const m=parseInt(inT.split(':')[0])*60+parseInt(inT.split(':')[1]); if(m<480) return toast('Roster Error: IN Time 08:00 AM se pehle ka nahi ho sakta!',1); if(m>960) return toast('Roster Error: IN Time 04:00 PM ke baad ka nahi ho sakta!',1); }
   if(outT){ const m=parseInt(outT.split(':')[0])*60+parseInt(outT.split(':')[1]); if(m>960) return toast('Roster Error: OUT Time 04:00 PM ke baad ka nahi ho sakta!',1); if(m<720) return toast('Roster Error: OUT Time shaam (PM) ka hona chahiye!',1); }
+  if(inT && outT && outT < inT) return toast('Roster Error: OUT Time IN Time se pehle ka nahi ho sakta!',1);
   timeSaveBusy=true;
   refreshTimePolicy();
   const session=D;
@@ -1899,7 +1900,7 @@ async function tsSaveEdit() {
   if (inT) {
     const m = parseInt(inT.split(':')[0]) * 60 + parseInt(inT.split(':')[1]);
     if (m < 480) return toast('Roster Error: IN Time 08:00 AM se pehle ka nahi ho sakta!', 1);
-    if (m >= 720) return toast('Roster Error: IN Time subah (AM) ka hona chahiye! (12:00 PM se pehle)', 1);
+    if(m>960) return toast('Roster Error: IN Time 04:00 PM ke baad ka nahi ho sakta!',1);
   }
   if (outT) {
     const m = parseInt(outT.split(':')[0]) * 60 + parseInt(outT.split(':')[1]);
@@ -1907,6 +1908,7 @@ async function tsSaveEdit() {
     if (m < 720) return toast('Roster Error: OUT Time shaam (PM) ka hona chahiye! (12:00 PM ke baad)', 1);
   }
 
+  if(inT && outT && outT < inT) return toast('Roster Error: OUT Time IN Time se pehle ka nahi ho sakta!',1);
   const r = await call({
     action: 'editTimeAttendance',
     username: TS_CTX.username,
