@@ -640,9 +640,27 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="salary-export.js?v=staffsign6"></script>
-<script src="supabase-api.js?v=staffsign6"></script>
-<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style></head>
+<script src="salary-export.js?v=staffsign7"></script>
+<script src="supabase-api.js?v=staffsign7"></script>
+<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
+#timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
+#timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
+#timeStudentToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;text-align:start;cursor:pointer;min-height:48px}
+#timeStudentToggle:disabled{opacity:.6;cursor:not-allowed}
+#timeStudentToggle[aria-expanded="true"]{border-color:var(--pri);box-shadow:0 0 0 3px rgba(46,125,116,.12)}
+#timeStudentValue{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.time-student-chevron{width:9px;height:9px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);margin-inline-end:3px;margin-top:-4px;flex:none}
+#timeStudentToggle[aria-expanded="true"] .time-student-chevron{transform:rotate(225deg);margin-top:4px}
+#timeStudentPanel{position:absolute;z-index:45;top:calc(100% + 5px);inset-inline:0;padding:8px;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 25px rgba(0,0,0,.13)}
+#timeStudentPanel #timeStudentSearch{width:100%;box-sizing:border-box;margin:0 0 6px;padding:10px 12px!important;border-radius:7px;background:#fff}
+#timeStudentResults{max-height:min(265px,38vh);overflow:auto;overscroll-behavior:contain}
+#timeStudentResults .time-student-option{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:5px;background:#fff;text-align:start;color:var(--ink);cursor:pointer;font-size:15px!important;min-height:44px;font-weight:500}
+#timeStudentResults .time-student-option:hover,#timeStudentResults .time-student-option:focus-visible,#timeStudentResults .time-student-option[aria-current="true"]{background:rgba(46,125,116,.10);color:var(--pri)}
+#timeStudentResults .time-student-option span{min-width:0;overflow-wrap:anywhere}
+#timeStudentResults .time-student-id{font-size:12px;color:var(--mute);flex:none;font-weight:400;direction:ltr}
+#timeStudentEmpty{margin:0;padding:12px;text-align:center;color:var(--mute);font-size:14px}
+</style>
+</head>
 <body>
 <header class="top">
 <button type="button" id="nativeBack" class="mobile-native" aria-label="Back" hidden><span>←</span></button>
@@ -772,8 +790,18 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
     <section id="p_stuatt" class="panel" hidden><div class="cbox" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" onclick="portalPushAction(true,this)">Enable notifications</button><button type="button" class="btn ghost sm" onclick="portalPushAction(false,this)">Disable notifications</button></div><button id="finalUnlock" type="button" class="btn ghost sm" hidden onclick="finalUnlockStudent(this)">Unlock selected student</button><p id="portalPushMsg" role="status" style="margin:8px 0 0"></p></div>
       <div class="att-form-box">
         <h2 style="color:var(--pri);margin-bottom:24px;text-align:center;">Submit Time Attendance</h2>
-        <label class="f" id="timeStudentSearchWrap" hidden><span id="timeStudentSearchLabel">Search Student</span><input type="search" id="timeStudentSearch" placeholder="Name or student ID" autocomplete="off" oninput="refreshTimePolicy()"></label>
-        <label class="f" id="timeStudentWrap" hidden><span id="timeStudentLabel">Student</span><select id="timeStudent" onchange="refreshTimePolicy()"></select></label>
+        <div id="timeStudentWrap" class="time-student-picker" hidden>
+          <span id="timeStudentLabel" class="time-student-label">Student</span>
+          <input type="hidden" id="timeStudent" value="">
+          <button type="button" id="timeStudentToggle" class="time-student-toggle" aria-expanded="false" aria-controls="timeStudentPanel" aria-labelledby="timeStudentLabel timeStudentValue" onclick="toggleTimeStudentPicker()">
+            <span id="timeStudentValue" dir="auto">Select student</span><span class="time-student-chevron" aria-hidden="true"></span>
+          </button>
+          <div id="timeStudentPanel" class="time-student-panel" hidden>
+            <input type="search" id="timeStudentSearch" placeholder="Name or student ID" aria-label="Search students by name or ID" autocomplete="off" dir="auto" oninput="renderTimeStudentResults()">
+            <div id="timeStudentResults" class="time-student-results" role="group" aria-label="Students"></div>
+            <p id="timeStudentEmpty" class="time-student-empty" role="status" hidden>No matching students</p>
+          </div>
+        </div>
         <div id="timePolicyNotice" role="status" class="hint" hidden></div>
         <div id="stuAttMsg" style="margin-bottom:20px;font-weight:bold;text-align:center;font-size:15px;"></div>
         <label class="f"><span>Date</span><input type="date" id="sa_date" style="margin-bottom:20px;" onchange="checkSunday()"></label>
@@ -1064,7 +1092,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <div id="toast" hidden role="status" aria-live="polite"></div>
 
 <script>
-const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-staff-sign-6';
+const API='supabase-only'; let U,P,D,CH=[],TT,EXP=[],EID; const VER='SB-staff-sign-7';
 let chartLoadPromise=null, pendingAnalysisCharts=null; function ensureCharts(){ if(typeof Chart!=='undefined')return Promise.resolve();
   if(!chartLoadPromise)chartLoadPromise=new Promise((resolve,reject)=>{ const script=document.createElement('script'); script.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';script.async=true;
     script.onload=resolve;script.onerror=()=>{script.remove();chartLoadPromise=null;reject(new Error('Chart loading failed'));}; document.head.appendChild(script); });
@@ -1187,7 +1215,7 @@ function requestTabPhotos(x){if(['an','at','en','stuatt'].includes(x))ensurePort
 function toastWithUndo(msg, onUndo, ms){ const x=$('toast');x.innerHTML='';x.className='has-undo'; const span=document.createElement('span');span.textContent=msg;
   const btn=document.createElement('button');btn.className='undo-btn';btn.textContent=t('att_undo'); btn.onclick=()=>{x.hidden=true;clearTimeout(TT);clearTimeout(TUndo);if(onUndo) onUndo();}; x.appendChild(span);x.appendChild(btn);x.hidden=false;
   clearTimeout(TT);clearTimeout(TUndo); TT=setTimeout(()=>{x.hidden=true;},ms||5000); }
-function show(x){ ['an','stuatt','sum','sal','en','at','tg','adm'].forEach(y=>{$(y=='an'||y=='stuatt'||y=='sum'||y=='sal'||y=='en'||y=='at'?'p_'+y:y).hidden=y!=x;}); document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==x));
+function show(x){ if(x!=='stuatt')closeTimeStudentPicker(); ['an','stuatt','sum','sal','en','at','tg','adm'].forEach(y=>{$(y=='an'||y=='stuatt'||y=='sum'||y=='sal'||y=='en'||y=='at'?'p_'+y:y).hidden=y!=x;}); document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==x));
   if(D && !$('app').hidden)requestTabPhotos(x); if(x=='an')flushAnalysisCharts(); if(x=='at')attOpen();
   if(x=='stuatt'){refreshTimePolicy();refreshLiveTimeLocks();} if(x=='sal')renderSalary(); if(x=='sum')loadHazriSummary();
   try{ localStorage.setItem('lastTab',x); }catch(e){} const active=document.querySelector('.tabs button.on'); }
@@ -1399,22 +1427,104 @@ async function downloadExcel(){ if(!currentPreviewUser) return; const btn=$('dow
 } function timeSelectedStudent(){ if(!D?.me)return null;
   return D.me.role==='student'?D.students[0]:D.students.find(s=>String(s.username)===$('timeStudent').value); }
 let timeSearchOwner="";
+function timeStudentSearchKey(value){
+  return normalizeUrdu(value).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=1776?1776:1632))).replace(/\s+/g,' ');
+}
+function closeTimeStudentPicker(restoreFocus=false){
+  const panel=$('timeStudentPanel'),toggle=$('timeStudentToggle');
+  if(panel.hidden)return;
+  panel.hidden=true;
+  toggle.setAttribute('aria-expanded','false');
+  $('timeStudentSearch').value='';
+  if(restoreFocus&&!toggle.disabled)toggle.focus();
+}
+function toggleTimeStudentPicker(){
+  const toggle=$('timeStudentToggle'),panel=$('timeStudentPanel');
+  if(toggle.disabled||!D?.me||D.me.role==='student')return;
+  if(!panel.hidden){closeTimeStudentPicker(true);return;}
+  $('timeStudentSearch').value='';
+  panel.hidden=false;
+  toggle.setAttribute('aria-expanded','true');
+  renderTimeStudentResults();
+  $('timeStudentSearch').focus();
+}
+function renderTimeStudentResults(){
+  const list=$('timeStudentResults'),empty=$('timeStudentEmpty');
+  if($('timeStudentPanel').hidden||!D?.me||D.me.role==='student')return;
+  const q=timeStudentSearchKey($('timeStudentSearch').value);
+  const tokens=q.split(' ').filter(Boolean);
+  const matches=(D.students||[]).filter(s=>{
+    const key=timeStudentSearchKey([s.name,s.nameEn,s.username,displayName(s)].filter(v=>v!=null).join(' '));
+    return tokens.every(token=>key.includes(token));
+  });
+  const previous=document.activeElement?.dataset?.timeStudentId;
+  const scroll=list.scrollTop;
+  list.replaceChildren();
+  for(const student of matches){
+    const id=String(student.username),locked=student.timeLock?.locked===true;
+    const option=document.createElement('button');
+    option.type='button';option.className='time-student-option';option.dataset.timeStudentId=id;
+    option.setAttribute('aria-current',String($('timeStudent').value===id));
+    const name=document.createElement('span');name.dir='auto';name.textContent=(displayName(student)||id)+(locked?' 🔒':'');
+    const code=document.createElement('span');code.className='time-student-id';code.textContent=id;
+    option.append(name,code);
+    option.addEventListener('click',()=>{
+      if(!D?.me||D.me.role==='student'||timeSaveBusy||!D.students.some(s=>String(s.username)===id))return;
+      $('timeStudent').value=id;
+      closeTimeStudentPicker(true);
+      refreshTimePolicy();
+    });
+    list.append(option);
+  }
+  empty.textContent=LG==='ur'?'کوئی طالب علم نہیں ملا':'No matching students';
+  empty.hidden=matches.length!==0;
+  list.scrollTop=previous?scroll:0;
+  if(previous){
+    const option=[...list.children].find(el=>el.dataset.timeStudentId===previous);
+    if(option)option.focus({preventScroll:true});
+    else $('timeStudentSearch').focus();
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  const wrap=$('timeStudentWrap');
+  if(wrap&&!wrap.contains(e.target))closeTimeStudentPicker();
+});
+document.addEventListener('focusin',e=>{
+  const wrap=$('timeStudentWrap');
+  if(wrap&&!wrap.contains(e.target))closeTimeStudentPicker();
+});
+document.addEventListener('keydown',e=>{
+  const panel=$('timeStudentPanel');
+  if(!panel||panel.hidden)return;
+  if(e.key==='Escape'){e.preventDefault();closeTimeStudentPicker(true);return;}
+  const options=[...$('timeStudentResults').children];
+  if(e.target===$('timeStudentSearch')){
+    if(e.key==='Enter'){e.preventDefault();if(options.length===1)options[0].click();else options[0]?.focus();}
+    else if(e.key==='ArrowDown'){e.preventDefault();options[0]?.focus();}
+    else if(e.key==='ArrowUp'){e.preventDefault();options.at(-1)?.focus();}
+  }else if(options.includes(e.target)){
+    const i=options.indexOf(e.target);
+    if(e.key==='ArrowDown'){e.preventDefault();options[Math.min(i+1,options.length-1)]?.focus();}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(i===0)$('timeStudentSearch').focus();else options[i-1].focus();}
+  }
+});
 function refreshTimePolicy(){
   if(!D?.me)return;
   const staff=D.me.role!=='student',sel=$('timeStudent'),search=$('timeStudentSearch'),owner=String(D.me.username)+'|'+D.me.role;
-  let old=sel.value;
-  if(timeSearchOwner!==owner){timeSearchOwner=owner;search.value='';old='';}
+  if(timeSearchOwner!==owner){timeSearchOwner=owner;closeTimeStudentPicker();sel.value='';}
+  const students=staff?(D.students||[]):[];
+  if(!students.some(s=>String(s.username)===sel.value))sel.value='';
   $('timeStudentWrap').hidden=!staff;
-  $('timeStudentSearchWrap').hidden=!staff;
   $('timeStudentLabel').textContent=LG==='ur'?'طالب علم':'Student';
-  $('timeStudentSearchLabel').textContent=LG==='ur'?'طالب علم تلاش کریں':'Search Student';
   search.placeholder=LG==='ur'?'نام یا طالب علم کا آئی ڈی':'Name or student ID';
+  search.setAttribute('aria-label',LG==='ur'?'طالب علم تلاش کریں':'Search students by name or ID');
+  $('timeStudentResults').setAttribute('aria-label',LG==='ur'?'طلبہ':'Students');
+  const selected=students.find(s=>String(s.username)===sel.value);
+  $('timeStudentValue').textContent=selected?(displayName(selected)||String(selected.username))+' ('+selected.username+')'+(selected.timeLock?.locked?' 🔒':''):(students.length?(LG==='ur'?'طالب علم منتخب کریں':'Select student'):(LG==='ur'?'کوئی طالب علم نہیں ملا':'No students available'));
+  $('timeStudentToggle').disabled=timeSaveBusy||!staff||!students.length;
   search.disabled=timeSaveBusy||!staff;
-  const q=normalizeUrdu(search.value),matches=staff?D.students.filter(s=>!q||[s.name,s.nameEn,s.username,displayName(s)].some(v=>normalizeUrdu(v).includes(q))):[];
-  const hint=matches.length?(LG==='ur'?'طالب علم منتخب کریں':'Select student'):(LG==='ur'?'کوئی طالب علم نہیں ملا':'No matching students');
-  sel.innerHTML=`<option value="">${hint}</option>`+matches.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))} (${esc(s.username)})${s.timeLock?.locked?' 🔒':''}</option>`).join('');
-  sel.value=matches.some(s=>String(s.username)===old)?old:'';
-  sel.disabled=timeSaveBusy||!staff||matches.length===0;
+  if($('timeStudentToggle').disabled)closeTimeStudentPicker();
+  else if(!$('timeStudentPanel').hidden)renderTimeStudentResults();
   const student=timeSelectedStudent(),info=student?.timeLock;
   const known=typeof info?.locked==='boolean',locked=info?.locked===true;
   const unlockBtn=$('finalUnlock');if(unlockBtn)unlockBtn.hidden=!staff||!student||!locked;
