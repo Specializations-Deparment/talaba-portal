@@ -659,7 +659,50 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 #timeStudentResults .time-student-id{font-size:12px;color:var(--mute);flex:none;font-weight:400;direction:ltr}
 #timeStudentEmpty{margin:0;padding:12px;text-align:center;color:var(--mute);font-size:14px}
 </style>
-<link rel="stylesheet" href="modern-theme.css?v=20261229">
+<link rel="stylesheet" href="modern-theme.css?v=20261229-print2">
+<style id="portal-print-theme-v2">
+/* PDF report colors only. No changes to layout, content, or print behavior. */
+@media print {
+  body > #print-area {
+    --ink:#182b43!important; --mute:#596b80!important; --line:#dce5ef!important;
+    --pri:#284e78!important; --pri2:#193b61!important; --tint:#e6eef8!important;
+    --ok:#16724f!important; --mid:#a66b16!important; --low:#b44555!important;
+    print-color-adjust:exact!important; -webkit-print-color-adjust:exact!important;
+  }
+  body > #print-area, body > #print-area * {
+    print-color-adjust:exact!important; -webkit-print-color-adjust:exact!important;
+  }
+  body > #print-area .print-header {border-bottom-color:#203d5d!important;}
+  body > #print-area .print-header h1,
+  body > #print-area .print-title {color:#203d5d!important;}
+  body > #print-area .print-header .note {color:#596b80!important;}
+  body > #print-area .print-header .ava {border-color:#e6eef8!important;}
+  body > #print-area .print-grid .sc {background-color:#ffffff!important;border-color:#dce5ef!important;}
+  body > #print-area .print-grid .sc b {color:#182b43!important;}
+  body > #print-area .print-grid .sc small,
+  body > #print-area .print-grid .sc .of {color:#596b80!important;}
+  body > #print-area .print-grid .sc.ok:not(.big) {background-color:#e7f4ed!important;border-color:#cce5d6!important;border-left-color:#16724f!important;}
+  body > #print-area .print-grid .sc.mid:not(.big) {background-color:#fff3dd!important;border-color:#efd9ae!important;border-left-color:#a66b16!important;}
+  body > #print-area .print-grid .sc.low:not(.big) {background-color:#fbecef!important;border-color:#f0cfd6!important;border-left-color:#b44555!important;}
+  body > #print-area .print-grid .sc.ok:not(.big) small {color:#376c56!important;}
+  body > #print-area .print-grid .sc.mid:not(.big) small {color:#855915!important;}
+  body > #print-area .print-grid .sc.low:not(.big) small {color:#8b4b59!important;}
+  body > #print-area .print-grid .sc.big {background-color:#203d5d!important;border-color:#203d5d!important;border-left-color:#d7ad51!important;color:#ffffff!important;}
+  body > #print-area .print-grid .sc.big b {color:#ffffff!important;}
+  body > #print-area .print-grid .sc.big small {color:#e5eef8!important;}
+  body > #print-area .print-grid .bar {background-color:#dce5ec!important;}
+  body > #print-area .print-grid .bar i.ok {background-color:#16724f!important;}
+  body > #print-area .print-grid .bar i.mid {background-color:#c18b29!important;}
+  body > #print-area .print-grid .bar i.low {background-color:#b44555!important;}
+  body > #print-area .print-grid .bd.ok {background-color:#d4ebdf!important;color:#16724f!important;border-color:#b9deca!important;}
+  body > #print-area .print-grid .bd.mid {background-color:#f9e4b7!important;color:#855915!important;border-color:#efd29a!important;}
+  body > #print-area .print-grid .bd.low {background-color:#f3d4da!important;color:#a33244!important;border-color:#edbfc8!important;}
+  body > #print-area .print-grid .sc.big .bd {background-color:#f7edcf!important;color:#654609!important;border-color:transparent!important;}
+  body > #print-area .print-grid .pc.ok {color:#16724f!important;}
+  body > #print-area .print-grid .pc.mid {color:#855915!important;}
+  body > #print-area .print-grid .pc.low {color:#a33244!important;}
+}
+</style>
 </head>
 <body>
 <header class="top">
