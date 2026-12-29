@@ -673,6 +673,10 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
     print-color-adjust:exact!important; -webkit-print-color-adjust:exact!important;
   }
   body > #print-area .print-header {border-bottom-color:#203d5d!important;}
+  body > #print-area .print-header > .print-dept-logo {
+    width:68px;height:68px;flex:0 0 68px;object-fit:contain;
+    margin-inline-start:auto;align-self:center;
+  }
   body > #print-area .print-header h1,
   body > #print-area .print-title {color:#203d5d!important;}
   body > #print-area .print-header .note {color:#596b80!important;}
@@ -2335,7 +2339,16 @@ async function saveAtt(){
 async function fetchMonth(u,mm){const r=await call({action:'attMonth',student:u,month:mm});if(!r.ok)throw new Error(r.msg);return r.days||{};}
 async function fetchDay(d){const r=await call({action:'attDay',date:d});if(!r.ok)throw new Error(r.msg);return r.attday||{};}
 let LOCK=false;
-function chk(){const ins=[...document.querySelectorAll('#flds input')],ok=ins.filter(i=>validPerformance(i.id.slice(2),num(i.value))).length;ins.forEach(i=>i.classList.toggle('bad',!LOCK&&i.value!==''&&isNaN(num(i.value))));$('savebtn').disabled=LOCK||!ins.length||ok<ins.length;$('fillcnt').textContent=LOCK||!ins.length?'':(ok<ins.length?t('fill_need')+' ('+t('filled')+' '+ok+' / '+ins.length+')':'');}
+function chk(){
+  const ins=[...document.querySelectorAll('#flds input')],s=D.students.find(x=>String(x.username)===String($('st').value)),m=$('dt').value;
+  const ok=ins.filter(i=>validPerformance(i.id.slice(2),num(i.value),s?.class,m)).length;
+  ins.forEach(i=>{
+    if(!LOCK)validateField(i,performanceMax(i.id.slice(2),s?.class,m));
+    i.classList.toggle('bad',!LOCK&&i.value.trim()!==''&&!validPerformance(i.id.slice(2),num(i.value),s?.class,m));
+  });
+  $('savebtn').disabled=LOCK||!ins.length||ok<ins.length;
+  $('fillcnt').textContent=LOCK||!ins.length?'':(ok<ins.length?t('fill_need')+' ('+t('filled')+' '+ok+' / '+ins.length+')':'');
+}
 
 function fields(){
   const s=D.students.find(x=>x.username==$('st').value);
@@ -2353,15 +2366,15 @@ function fields(){
 
   $('flds').innerHTML=ordk(new Set(fs)).filter(k=>k!='hazri').map(k=>{
     const g=tgt(s.class,k,[m]);
-    const max = performanceMax(k);
+    const max = performanceMax(k,s.class,m);
     const val = draft ? draft[k] : (keep['f_'+k]??'');
     return `<div style="position:relative; display:flex; flex-direction:column; gap:6px;">
       <label style="display:flex; align-items:center; font-size:13px; font-weight:600; color:var(--mute);">
         ${esc(L(k))} <span class="req">*</span> 
         <button type="button" class="help-btn" onclick="showHelp('${k}')">؟</button>
       </label>
-      <input id="f_${k}" inputmode="numeric" autocomplete="off" oninput="validateField(this, ${max}); saveDraft(); chk()" ${ex?'disabled':''} placeholder="${g?t('target')+' '+(+g.toFixed(1)):''}" value="${esc(val)}">
-      ${max ? `<div class="note" style="font-size:11px; margin-top:0;">زیادہ سے زیادہ ${max}</div>` : ''}
+      <input id="f_${k}" inputmode="numeric" autocomplete="off" oninput="saveDraft(); chk()" ${ex?'disabled':''} placeholder="${g?t('target')+' '+(+g.toFixed(1)):''}" value="${esc(val)}">
+      ${max!==null ? `<div class="note" style="font-size:11px; margin-top:0;">${esc(t('msg_max').replace('{max}',max))}</div>` : ''}
       <div class="err-text" id="err_${k}" style="display:none;"><svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> <span></span></div>
     </div>`;
   }).join('');
@@ -2380,6 +2393,7 @@ function fields(){
       localStorage.removeItem(draftKey);
     }
   }
+  chk();
 }
 
 function saveDraft() {
@@ -2394,8 +2408,17 @@ function saveDraft() {
   }
 }
 
-function performanceMax(k){return k==='qafila'?3:k==='test'?50:null;}
-function validPerformance(k,v){return Number.isFinite(v)&&v>=0&&(performanceMax(k)===null||v<=performanceMax(k));}
+function performanceMax(k,cls,m){
+  const fixed=k==='qafila'?3:k==='test'?50:null;
+  if(k==='fatwe'||!cls||!m)return fixed;
+  const target=tgt(cls,k,[String(m).slice(0,7)]);
+  if(!Number.isFinite(target)||target<=0)return fixed;
+  return fixed===null?target:Math.min(fixed,target);
+}
+function validPerformance(k,v,cls,m){
+  const max=performanceMax(k,cls,m);
+  return Number.isFinite(v)&&v>=0&&(max===null||v<=max);
+}
 function validateField(el, max) {
   const errEl = el.parentElement.querySelector('.err-text');
   const val = el.value.trim();
@@ -2517,9 +2540,9 @@ async function add(){
     if(el){
       const v=num(el.value);
       if(!isNaN(v)) vals[k]=v;
-      if(k!=='hazri' && !validPerformance(k,v)) {
+      if(k!=='hazri' && !validPerformance(k,v,sx.class,m)) {
         isValid = false;
-        validateField(el, performanceMax(k));
+        validateField(el, performanceMax(k,sx.class,m));
         if(el.value.trim()==='') el.parentElement.querySelector('.err-text span').textContent = t('msg_required');
         el.parentElement.querySelector('.err-text').style.display = 'flex';
       }
@@ -2655,8 +2678,20 @@ async function addUser(){
 }
 
 const canE=e=>e.id&&(D.me.role=='admin'||(D.me.role=='teacher'&&D.me.class==e.class));
-function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}"></label>`).join('');$('md').hidden=false;}
-async function saveE(){for(const el of document.querySelectorAll('#e_f input')){if(el.value.trim()!==''&&!validPerformance(el.id.slice(2),num(el.value)))return toast('Invalid performance value',1);}const vals={};D.keys.forEach(k=>{const el=$('e_'+k);if(el){const v=num(el.value);if(!isNaN(v))vals[k]=v;}});if(!Object.keys(vals).length) return toast(t('need_val'),1);const r=await call({action:'editEntry',id:EID,date:$('e_m').value,vals,note:$('e_n').value});if(!r.ok) return toast(r.msg,1);D=r;$('md').hidden=true;fill();toast(t('ok_upd'));}
+function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}">${performanceMax(k,e.class,mon(e))!==null?`<small class="note">${esc(t('msg_max').replace('{max}',performanceMax(k,e.class,mon(e))))}</small>`:''}</label>`).join('');$('md').hidden=false;}
+async function saveE(){
+  const entry=D.entries.find(x=>String(x.id)===String(EID));
+  if(!entry)return toast(t('msg_save_fail'),1);
+  const m=$('e_m').value;
+  for(const el of document.querySelectorAll('#e_f input')){
+    const k=el.id.slice(2),v=num(el.value),max=performanceMax(k,entry.class,m);
+    el.classList.remove('invalid');
+    if(el.value.trim()!==''&&!validPerformance(k,v,entry.class,m)){
+      el.classList.add('invalid');el.focus();
+      const msg=Number.isFinite(v)&&v>=0&&max!==null&&v>max?t('msg_max').replace('{max}',max):(LG==='ur'?'نمبر درست درج کریں':'Enter a valid non-negative number');
+      return toast(L(k)+': '+msg,1);
+    }
+  }const vals={};D.keys.forEach(k=>{const el=$('e_'+k);if(el){const v=num(el.value);if(!isNaN(v))vals[k]=v;}});if(!Object.keys(vals).length) return toast(t('need_val'),1);const r=await call({action:'editEntry',id:EID,date:$('e_m').value,vals,note:$('e_n').value});if(!r.ok) return toast(r.msg,1);D=r;$('md').hidden=true;fill();toast(t('ok_upd'));}
 
 function askDelE(id) {
   const e = D.entries.find(x => x.id == id);
@@ -2821,6 +2856,7 @@ async function printReports() {
                <h1>${esc(displayName(s))}</h1>
                <div class="note">${esc(displayClass(s.class))} · ${esc(s.u)}</div>
              </div>
+             <img class="print-dept-logo" src="logo.png" alt="Specializations Department" loading="eager">
            </div>
            
            <h2 class="print-title">Performance — ${esc(m||t('pf_overall'))}</h2>
