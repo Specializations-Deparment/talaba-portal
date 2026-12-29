@@ -213,3 +213,40 @@ html[lang=ur] .nav-caption{letter-spacing:0;font-size:13px;line-height:2}
     #p_an > .bar-tools{margin-top:16px}
   }
 }
+
+/* Print/PDF palette — appearance only; report content and pagination are unchanged. */
+@media print {
+  #print-area {
+    --ink:#182b43;--mute:#596b80;--line:#dce5ef;
+    --pri:#284e78;--pri2:#193b61;--tint:#e6eef8;
+    --ok:#16724f;--mid:#a66b16;--low:#b44555;
+    --navy:#203d5d;--gold:#d7ad51;
+    print-color-adjust:exact;-webkit-print-color-adjust:exact;
+  }
+  #print-area .print-header{border-bottom-color:var(--navy)}
+  #print-area .print-header h1,#print-area .print-title{color:var(--navy)}
+  #print-area .print-grid .sc{background:#fff;border-color:var(--line)}
+  #print-area .print-grid .sc.ok:not(.big){background:#e7f4ed;border-color:#cce5d6;border-inline-start-color:var(--ok)}
+  #print-area .print-grid .sc.mid:not(.big){background:#fff3dd;border-color:#efd9ae;border-inline-start-color:var(--mid)}
+  #print-area .print-grid .sc.low:not(.big){background:#fbecef;border-color:#f0cfd6;border-inline-start-color:var(--low)}
+  #print-area .print-grid .sc.ok:not(.big){border-left-color:var(--ok)}
+  #print-area .print-grid .sc.mid:not(.big){border-left-color:var(--mid)}
+  #print-area .print-grid .sc.low:not(.big){border-left-color:var(--low)}
+  #print-area .print-grid .sc.ok:not(.big) small{color:#376c56}
+  #print-area .print-grid .sc.mid:not(.big) small{color:#855915}
+  #print-area .print-grid .sc.low:not(.big) small{color:#8b4b59}
+  #print-area .print-grid .sc.big{background:var(--navy);border-color:var(--navy);border-left-color:var(--gold);color:#fff}
+  #print-area .print-grid .sc.big small{color:#e5eef8}
+  #print-area .print-grid .sc.big b{color:#fff}
+  #print-area .print-grid .sc.big .bd{background:#f7edcf;color:#654609;border-color:transparent}
+  #print-area .print-grid .bar{background:#dce5ec}
+  #print-area .print-grid .bar i.ok{background:var(--ok)}
+  #print-area .print-grid .bar i.mid{background:#c18b29}
+  #print-area .print-grid .bar i.low{background:var(--low)}
+  #print-area .print-grid .bd.ok{background:#d4ebdf;color:var(--ok);border-color:#b9deca}
+  #print-area .print-grid .bd.mid{background:#f9e4b7;color:#855915;border-color:#efd29a}
+  #print-area .print-grid .bd.low{background:#f3d4da;color:#a33244;border-color:#edbfc8}
+  #print-area .print-grid .pc.ok{color:var(--ok)}
+  #print-area .print-grid .pc.mid{color:#855915}
+  #print-area .print-grid .pc.low{color:var(--low)}
+}
