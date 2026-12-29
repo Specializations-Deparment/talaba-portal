@@ -46,7 +46,27 @@ case 'addUser':case 'editUser':{
   }});
   if(error){
     let msg='Account creation could not be confirmed. Check Users before retrying.';
-    try {const response=await error.context?.json();if(response?.ok===false&&typeof response.msg==='string')msg=response.msg;}catch{}
+    try {
+      const status=error.context?.status;
+      const response=await error.context?.json();
+      if(response?.ok===false&&typeof response.msg==='string'){
+        msg=response.msg;
+        // A confirmed rejection means the Edge function says no new login was
+        // saved, or the request was rejected before any account was created.
+        const confirmedRejection=(status===400||status===409)&&(
+          response.retryable===true ||
+          msg==='Student details were rejected. No new login was saved.' ||
+          msg==='This username is already in use.' ||
+          msg==='This username already has an Auth account. No existing password was changed.' ||
+          msg==='Username or password does not meet Supabase Auth requirements.' ||
+          msg==='Name and class are required.' ||
+          msg==='Invalid basic salary.' ||
+          msg==='Invalid student details.' ||
+          msg==='Username must contain letters, numbers, underscore or hyphen.'
+        );
+        if(confirmedRejection)return {ok:false,msg,retryable:true};
+      }
+    }catch{}
     throw Error(msg);
   }
   if(data?.ok!==true)throw Error('Account creation could not be confirmed. Check Users before retrying.');

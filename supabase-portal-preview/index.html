@@ -641,7 +641,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=student-password-2"></script>
+<script src="supabase-api.js?v=student-password-3"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -1766,6 +1766,7 @@ async function addUser(){
     } return; }
   const u = $('nu').value.trim();
   const passwordInput=$('np'), pw=passwordInput.value;
+  let keepPasswordOnRejection=false;
   const charCount=Array.from(pw).length, byteCount=new TextEncoder().encode(pw).length;
   studentPasswordHint();
   if(!pw.trim()){
@@ -1776,7 +1777,8 @@ async function addUser(){
   }
   if(byteCount>72){
     passwordInput.focus(); return toast(LG==='ur'?'پاس ورڈ بہت طویل ہے؛ زیادہ سے زیادہ 72 بائٹس کی اجازت ہے۔':'Password is too long (maximum 72 UTF-8 bytes).',1);
-  } if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) { toast(t('msg_dup_user'), 1);
+  } 
+  if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) { toast(t('msg_dup_user'), 1);
     $('nu').classList.add('invalid'); $('nu').focus(); return;
   } $('nu').classList.remove('invalid'); const btn = $('addUserBtn');
   btn.disabled = true; const oldText = btn.textContent; btn.innerHTML = '<span class="save-spinner" style="border-color:var(--pri);border-top-color:#fff"></span> ' + t('u_add');
@@ -1786,10 +1788,10 @@ async function addUser(){
       account:$('nacc').value, ifsc:$('nifsc').value, bank:$('nbank').value,
       nameEn:$('nnEn').value, classEn:$('ncEn').value, fatherName:$('nfn').value,
       fatherNameEn:$('nfnEn').value, aadhar:$('nadhr').value
-    }); if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return; }
+    }); if(!r.ok) { keepPasswordOnRejection=r.retryable===true; toast(r.msg||t('msg_save_fail'),1); return; }
     D=r;fill(); ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
   } catch(e) { toast(t('msg_save_fail'), 1); } finally {
-    btn.disabled = false; btn.textContent = oldText; $('np').value=''; studentPasswordHint(); }
+    btn.disabled = false; btn.textContent = oldText; if(!keepPasswordOnRejection) $('np').value=''; studentPasswordHint(); }
 } const canE=e=>e.id&&(D.me.role=='admin'||(D.me.role=='teacher'&&D.me.class==e.class)); function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}">${performanceMax(k,e.class,mon(e))!==null?`<small class="note">${esc(t('msg_max').replace('{max}',performanceMax(k,e.class,mon(e))))}</small>`:''}</label>`).join('');$('md').hidden=false;}
 async function saveE(){
   const entry=D.entries.find(x=>String(x.id)===String(EID));

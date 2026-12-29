@@ -640,7 +640,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=student-password-2"></script>
+<script src="supabase-api.js?v=student-password-3"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -2641,6 +2641,7 @@ async function addUser(){
 
   const u = $('nu').value.trim();
   const passwordInput=$('np'), pw=passwordInput.value;
+  let keepPasswordOnRejection=false;
   const charCount=Array.from(pw).length, byteCount=new TextEncoder().encode(pw).length;
   studentPasswordHint();
   if(!pw.trim()){
@@ -2652,6 +2653,7 @@ async function addUser(){
   if(byteCount>72){
     passwordInput.focus(); return toast(LG==='ur'?'پاس ورڈ بہت طویل ہے؛ زیادہ سے زیادہ 72 بائٹس کی اجازت ہے۔':'Password is too long (maximum 72 UTF-8 bytes).',1);
   }
+  
   if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) {
     toast(t('msg_dup_user'), 1);
     $('nu').classList.add('invalid');
@@ -2683,7 +2685,7 @@ async function addUser(){
       fatherNameEn:$('nfnEn').value,
       aadhar:$('nadhr').value
     });
-    if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return; }
+    if(!r.ok) { keepPasswordOnRejection=r.retryable===true; toast(r.msg||t('msg_save_fail'),1); return; }
     D=r;fill();
     ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
     toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
@@ -2691,7 +2693,7 @@ async function addUser(){
     toast(t('msg_save_fail'), 1);
   } finally {
     btn.disabled = false;
-    btn.textContent = oldText; $('np').value=''; studentPasswordHint();
+    btn.textContent = oldText; if(!keepPasswordOnRejection) $('np').value=''; studentPasswordHint();
   }
 }
 
