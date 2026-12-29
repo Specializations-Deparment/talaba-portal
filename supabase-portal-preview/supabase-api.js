@@ -27,7 +27,29 @@ case 'delTarget':await write('portal_final_delete_target',{p_class:o.cls,p_month
 case 'addCustom':case 'delCustom':await write('portal_final_custom',{p_action:o.action==='addCustom'?'add':'delete',p_key:o.key||null,p_en:o.en||'',p_ur:o.ur||'',p_mode:o.mode||'sum'});return list();
 case 'passOut':await write('portal_passout_students',{p_usernames:o.usernames||[o.username],p_date:o.date,p_note:o.note||''});return list();
 case 'restoreUser':await write('portal_restore_student',{p_username:o.username});return list();
-case 'addUser':case 'editUser':{if(o.role!=='student')throw Error('Teacher and admin accounts are managed securely in Supabase Auth.');if(o.np)throw Error('Passwords are managed in Supabase Auth. Clear the password field to save profile.');await write('portal_final_save_student',{p_username:o.nu,p_name:o.name,p_class:o.cls,p_name_en:o.nameEn||'',p_class_en:o.classEn||'',p_father_name:o.fatherName||'',p_father_name_en:o.fatherNameEn||'',p_basic_salary:Number(o.basicSalary||0),p_account:o.account||'',p_ifsc:o.ifsc||'',p_bank:o.bank||'',p_aadhar:o.aadhar||'',p_create:o.action==='addUser'});return list();}
+case 'addUser':case 'editUser':{
+  if(o.role!=='student')throw Error('Teacher and admin accounts are managed securely in Supabase Auth.');
+  if(o.action==='editUser'){
+    if(o.np)throw Error('Passwords are managed in Supabase Auth. Clear the password field to save profile.');
+    await write('portal_final_save_student',{p_username:o.nu,p_name:o.name,p_class:o.cls,p_name_en:o.nameEn||'',p_class_en:o.classEn||'',p_father_name:o.fatherName||'',p_father_name_en:o.fatherNameEn||'',p_basic_salary:Number(o.basicSalary||0),p_account:o.account||'',p_ifsc:o.ifsc||'',p_bank:o.bank||'',p_aadhar:o.aadhar||'',p_create:false});
+    return list();
+  }
+  if(profile.role!=='admin')throw Error('Only an active portal admin may create student logins.');
+  const password=String(o.np??'');
+  if(!password.trim()||password.length<8||new TextEncoder().encode(password).length>72)throw Error('Enter a password of at least 8 characters (maximum 72 bytes).');
+  const {data,error}=await client.functions.invoke('portal-create-student',{body:{
+    username:o.nu,password,name:o.name,cls:o.cls,nameEn:o.nameEn||'',classEn:o.classEn||'',
+    fatherName:o.fatherName||'',fatherNameEn:o.fatherNameEn||'',basicSalary:Number(o.basicSalary||0),
+    account:o.account||'',ifsc:o.ifsc||'',bank:o.bank||'',aadhar:o.aadhar||''
+  }});
+  if(error){
+    let msg='Account creation could not be confirmed. Check Users before retrying.';
+    try {const response=await error.context?.json();if(response?.ok===false&&typeof response.msg==='string')msg=response.msg;}catch{}
+    throw Error(msg);
+  }
+  if(data?.ok!==true)throw Error('Account creation could not be confirmed. Check Users before retrying.');
+  try{return await list();}catch{throw Error('Student and login created. Refresh the portal; do not create the same student again.');}
+}
 case 'delUser':throw Error('Permanent deletion disabled. Use Pass Out to archive a student.');
 case 'unlockTimeAttendance':await write('portal_unlock_time_attendance',{p_username:o.username});return list();
 default:return {ok:false,msg:'This action is not yet integrated; no data changed.'};}}catch(e){return {ok:false,msg:e.message||'Supabase request failed'};}}

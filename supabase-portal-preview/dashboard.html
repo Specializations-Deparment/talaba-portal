@@ -640,7 +640,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=staffsign7"></script>
+<script src="supabase-api.js?v=student-password-1"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -1000,7 +1000,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span>Father Name (English)</span><input id="nfnEn"></label>
         <label class="f"><span>Aadhar Number</span><input id="nadhr"></label>
         <label class="f"><span data-i="user_l"></span><input id="nu" autocapitalize="off"></label>
-        <label class="f" hidden><span data-i="pass_l"></span><input id="np" type="password" autocomplete="new-password"></label>
+        <label class="f" id="np_wrap"><span data-i="pass_l"></span><input id="np" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
         <label class="f"><span data-i="role"></span><select id="nr"><option value="student" data-i="r_student"></option><option value="teacher" data-i="r_teacher"></option></select></label>
         <label class="f"><span data-i="cls"></span><input id="nc"></label>
         <label class="f"><span>Class (English)</span><input id="ncEn"></label>
@@ -2499,7 +2499,7 @@ let editingUser = null;
 function editUser(username) {
   const u = D.users.find(x => x.username === username);
   if(!u) return; if(u.role!=='student')return toast('Manage staff in Supabase Auth.',1);
-  editingUser = username;
+  editingUser = username; $('np_wrap').hidden=true; $('np').disabled=true;
   
   $('nn').value = u.name || '';
   $('nnEn').value = u.nameEn || '';
@@ -2613,7 +2613,7 @@ async function addUser(){
 
     try {
       const r = await call({
-        action: 'editUser', name: $('nn').value, nu: editingUser, np: $('np').value,
+        action: 'editUser', name: $('nn').value, nu: editingUser, np: '',
         role: $('nr').value, cls: $('nc').value, basicSalary: $('nsal').value,
         account: $('nacc').value, ifsc: $('nifsc').value, bank: $('nbank').value,
         nameEn: $('nnEn').value, classEn: $('ncEn').value, fatherName: $('nfn').value, fatherNameEn: $('nfnEn').value, aadhar: $('nadhr').value
@@ -2622,7 +2622,7 @@ async function addUser(){
       D = r; fill();
       ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
       $('nu').disabled = false;
-      editingUser = null;
+      editingUser = null; $('np_wrap').hidden=false; $('np').disabled=false;
       toast('User updated successfully! ✓');
     } catch(e) {
       toast(e.message || t('msg_save_fail'), 1);
@@ -2634,6 +2634,10 @@ async function addUser(){
   }
 
   const u = $('nu').value.trim();
+  const pw=$('np').value;
+  if (!pw.trim() || pw.length<8 || new TextEncoder().encode(pw).length>72) {
+    $('np').focus(); return toast(LG==='ur'?'پاس ورڈ کم از کم 8 حروف کا درج کریں (زیادہ سے زیادہ 72 بائٹس)۔':'Enter a password of at least 8 characters (maximum 72 bytes).',1);
+  }
   if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) {
     toast(t('msg_dup_user'), 1);
     $('nu').classList.add('invalid');
@@ -2668,12 +2672,12 @@ async function addUser(){
     if(!r.ok) { toast(r.msg||t('msg_save_fail'),1); return; }
     D=r;fill();
     ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
-    toast('Student saved. Create and link Supabase Auth login before use.');
+    toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
   } catch(e) {
     toast(t('msg_save_fail'), 1);
   } finally {
     btn.disabled = false;
-    btn.textContent = oldText;
+    btn.textContent = oldText; $('np').value='';
   }
 }
 
