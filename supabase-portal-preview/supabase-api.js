@@ -36,7 +36,9 @@ case 'addUser':case 'editUser':{
   }
   if(profile.role!=='admin')throw Error('Only an active portal admin may create student logins.');
   const password=String(o.np??'');
-  if(!password.trim()||password.length<8||new TextEncoder().encode(password).length>72)throw Error('Enter a password of at least 8 characters (maximum 72 bytes).');
+  if(!password.trim())throw Error('Password was not received by the save request. Refresh the portal and enter it again.');
+  if(Array.from(password).length<8)throw Error('Save request received fewer than 8 password characters.');
+  if(new TextEncoder().encode(password).length>72)throw Error('Save request received a password longer than 72 UTF-8 bytes.');
   const {data,error}=await client.functions.invoke('portal-create-student',{body:{
     username:o.nu,password,name:o.name,cls:o.cls,nameEn:o.nameEn||'',classEn:o.classEn||'',
     fatherName:o.fatherName||'',fatherNameEn:o.fatherNameEn||'',basicSalary:Number(o.basicSalary||0),

@@ -640,7 +640,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=student-password-1"></script>
+<script src="supabase-api.js?v=student-password-2"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -1000,7 +1000,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span>Father Name (English)</span><input id="nfnEn"></label>
         <label class="f"><span>Aadhar Number</span><input id="nadhr"></label>
         <label class="f"><span data-i="user_l"></span><input id="nu" autocapitalize="off"></label>
-        <label class="f" id="np_wrap"><span data-i="pass_l"></span><input id="np" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+        <label class="f" id="np_wrap"><span data-i="pass_l"></span><input id="np" name="new-student-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="np_hint" oninput="studentPasswordHint()" onchange="studentPasswordHint()"><small id="np_hint" class="note" aria-live="polite"></small></label>
         <label class="f"><span data-i="role"></span><select id="nr"><option value="student" data-i="r_student"></option><option value="teacher" data-i="r_teacher"></option></select></label>
         <label class="f"><span data-i="cls"></span><input id="nc"></label>
         <label class="f"><span>Class (English)</span><input id="ncEn"></label>
@@ -1009,7 +1009,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span>IFSC Code</span><input id="nifsc"></label>
         <label class="f"><span>Bank Name</span><input id="nbank"></label>
       </div>
-      <div class="row" style="margin-top:24px;"><button class="btn" id="addUserBtn" onclick="addUser()" data-i="u_add"></button></div>
+      <div class="row" style="margin-top:24px;"><button class="btn" id="addUserBtn" type="button" onclick="addUser()" data-i="u_add"></button></div>
       <div id="sharebox" class="cbox" style="margin-top:32px"></div>
       <h4 style="margin-top:32px;"><span data-i="u_all"></span> <span id="uc" class="chip" style="margin-left:8px;"></span></h4>
       <div class="sfs-bar" style="margin-top:16px;">
@@ -2605,6 +2605,12 @@ function pick(inp,u){
   im.src=URL.createObjectURL(f);inp.value='';
 }
 
+function studentPasswordHint(){
+  const input=$('np'),hint=$('np_hint');
+  if(!input||!hint)return;
+  const n=Array.from(input.value).length;
+  hint.textContent=LG==='ur'?n+' حروف درج ہوئے (کم از کم 8)':n+' characters entered (minimum 8)';
+}
 async function addUser(){
   if (editingUser) {
     const btn = $('addUserBtn');
@@ -2634,9 +2640,17 @@ async function addUser(){
   }
 
   const u = $('nu').value.trim();
-  const pw=$('np').value;
-  if (!pw.trim() || pw.length<8 || new TextEncoder().encode(pw).length>72) {
-    $('np').focus(); return toast(LG==='ur'?'پاس ورڈ کم از کم 8 حروف کا درج کریں (زیادہ سے زیادہ 72 بائٹس)۔':'Enter a password of at least 8 characters (maximum 72 bytes).',1);
+  const passwordInput=$('np'), pw=passwordInput.value;
+  const charCount=Array.from(pw).length, byteCount=new TextEncoder().encode(pw).length;
+  studentPasswordHint();
+  if(!pw.trim()){
+    passwordInput.focus(); return toast(LG==='ur'?'پاس ورڈ کا خانہ خالی ہے۔':'Password field is empty. Type the new student password.',1);
+  }
+  if(charCount<8){
+    passwordInput.focus(); return toast(LG==='ur'?'صرف '+charCount+' حروف درج ہوئے؛ کم از کم 8 درکار ہیں۔':'Only '+charCount+' characters entered; minimum 8 are required.',1);
+  }
+  if(byteCount>72){
+    passwordInput.focus(); return toast(LG==='ur'?'پاس ورڈ بہت طویل ہے؛ زیادہ سے زیادہ 72 بائٹس کی اجازت ہے۔':'Password is too long (maximum 72 UTF-8 bytes).',1);
   }
   if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) {
     toast(t('msg_dup_user'), 1);
@@ -2656,7 +2670,7 @@ async function addUser(){
       action:'addUser',
       name:$('nn').value,
       nu:u,
-      np:$('np').value,
+      np:pw,
       role:$('nr').value,
       cls:$('nc').value,
       basicSalary:$('nsal').value,
@@ -2677,7 +2691,7 @@ async function addUser(){
     toast(t('msg_save_fail'), 1);
   } finally {
     btn.disabled = false;
-    btn.textContent = oldText; $('np').value='';
+    btn.textContent = oldText; $('np').value=''; studentPasswordHint();
   }
 }
 
