@@ -1002,8 +1002,8 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
         <label class="f"><span data-i="user_l"></span><input id="nu" autocapitalize="off"></label>
         <label class="f" id="np_wrap"><span data-i="pass_l"></span><input id="np" name="new-student-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="np_hint" oninput="studentPasswordHint()" onchange="studentPasswordHint()"><small id="np_hint" class="note" aria-live="polite"></small></label>
         <label class="f"><span data-i="role"></span><select id="nr"><option value="student" data-i="r_student"></option><option value="teacher" data-i="r_teacher"></option></select></label>
-        <label class="f"><span data-i="cls"></span><input id="nc"></label>
-        <label class="f"><span>Class (English)</span><input id="ncEn"></label>
+        <label class="f"><span data-i="cls"></span><select id="nc" required onchange="userClassChanged()"><option value="">Select class</option></select></label>
+        <label class="f"><span>Class (English)</span><select id="ncEn" disabled><option value="">Select class first</option></select></label>
         <label class="f"><span>Basic Salary (₹)</span><input id="nsal" type="number" inputmode="numeric"></label>
         <label class="f"><span>Account No</span><input id="nacc"></label>
         <label class="f"><span>IFSC Code</span><input id="nifsc"></label>
@@ -2174,7 +2174,7 @@ async function refreshLiveTimeLocks(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLiveTimeLocks();});
 setInterval(refreshLiveTimeLocks,60000);
 function fill(){
-  /* Use database class assignments. */setVer();refreshTimePolicy();
+  /* Use database class assignments. */setVer();refreshTimePolicy();refreshUserClassChoices();
   const sv=$('st').value,cv=$('cf').value,mv=$('mf').value,tv=$('tc').value;
   $('st').innerHTML=D.students.map(s=>`<option value="${esc(s.username)}">${esc(displayName(s))} (${esc(displayClass(s.class))})</option>`).join('');
   if(sv)$('st').value=sv;
@@ -2496,6 +2496,52 @@ function copyPrev(){const c=$('tc').value,m=$('tm').value;const p=D.targets.filt
 async function setT(){const fields=[],tj={};document.querySelectorAll('#t_f .pr').forEach(r=>{const cb=r.querySelector('input[type=checkbox]');if(!cb.checked)return;fields.push(cb.value);const v=num(r.querySelector('.tin').value);if(v>0)tj[cb.value]=v;});if(!fields.length) return toast(t('sel_one'),1);const r=await call({action:'setTarget',cls:$('tc').value,month:$('tm').value,fields,tj});if(!r.ok) return toast(r.msg,1);D=r;fill();toast(t('ok_setup'));}
 
 let editingUser = null;
+// Only the Users form uses these selectors. Values are exact registered class keys.
+function registeredUserClasses(){
+  return [...new Set((D?.classes||[]).map(c=>c.class).filter(c=>typeof c==='string'&&c.trim()))];
+}
+function userClassEnglishNames(cls){
+  if(!cls)return [];
+  const names=new Set();
+  const translated=Object.prototype.hasOwnProperty.call(CLASS_NAMES,cls)?CLASS_NAMES[cls]:'';
+  if(translated)names.add(translated);
+  for(const row of [...(D?.users||[]),...(D?.students||[])]){
+    if(row.class===cls&&typeof row.classEn==='string'&&row.classEn.trim())names.add(row.classEn);
+  }
+  return [...names];
+}
+function refreshUserClassEnglish(preferred){
+  const cls=$('nc').value, input=$('ncEn');
+  const names=userClassEnglishNames(cls);
+  const hint=!cls?(LG==='ur'?'پہلے جماعت منتخب کریں':'Select class first'):
+    names.length?(LG==='ur'?'انگریزی نام منتخب کریں':'Select English name'):
+    (LG==='ur'?'انگریزی نام محفوظ نہیں':'No English name saved');
+  input.replaceChildren(new Option(hint,''),...names.map(name=>new Option(name,name)));
+  // Preserve the exact saved English value when editing/refreshing; choose the
+  // known translation automatically when the operator changes the class.
+  input.value=preferred!==undefined&&names.includes(preferred)?preferred:
+    preferred===''?'':(names[0]||'');
+  input.disabled=!cls||names.length===0;
+}
+function refreshUserClassChoices(cls=$('nc').value, english=$('ncEn').value){
+  if(D?.me?.role!=='admin')return;
+  const select=$('nc'), registered=registeredUserClasses();
+  const choices=[...registered];
+  // Preserve an existing user's historical class for edits only; never offer it
+  // to a new user unless it is also registered in the configuration.
+  const existing=editingUser!=null?(D.users||[]).find(u=>u.username===editingUser):null;
+  if(existing?.class&&!choices.includes(existing.class))choices.push(existing.class);
+  const placeholder=choices.length?(LG==='ur'?'جماعت منتخب کریں':'Select class'):
+    (LG==='ur'?'کوئی جماعت موجود نہیں':'No registered classes');
+  select.replaceChildren(new Option(placeholder,''),...choices.map(c=>new Option(c,c)));
+  select.value=choices.includes(cls)?cls:'';
+  select.disabled=choices.length===0;
+  refreshUserClassEnglish(select.value?english:'');
+}
+function userClassChanged(){
+  refreshUserClassEnglish();
+}
+
 function editUser(username) {
   const u = D.users.find(x => x.username === username);
   if(!u) return; if(u.role!=='student')return toast('Manage staff in Supabase Auth.',1);
@@ -2510,8 +2556,7 @@ function editUser(username) {
   $('nu').disabled = true;
   $('np').value = '';
   $('nr').value = u.role || 'student';
-  $('nc').value = u.class || '';
-  $('ncEn').value = u.classEn || '';
+  refreshUserClassChoices(u.class || '',u.classEn || '');
   $('nsal').value = u.basicSalary || '';
   $('nacc').value = u.account || '';
   $('nifsc').value = u.ifsc || '';
@@ -2628,7 +2673,7 @@ async function addUser(){
       D = r; fill();
       ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
       $('nu').disabled = false;
-      editingUser = null; $('np_wrap').hidden=false; $('np').disabled=false;
+      editingUser = null; $('np_wrap').hidden=false; $('np').disabled=false; refreshUserClassChoices('','');
       toast('User updated successfully! ✓');
     } catch(e) {
       toast(e.message || t('msg_save_fail'), 1);
@@ -2654,6 +2699,9 @@ async function addUser(){
     passwordInput.focus(); return toast(LG==='ur'?'پاس ورڈ بہت طویل ہے؛ زیادہ سے زیادہ 72 بائٹس کی اجازت ہے۔':'Password is too long (maximum 72 UTF-8 bytes).',1);
   }
   
+  if(!registeredUserClasses().includes($('nc').value)){
+    $('nc').focus(); return toast(LG==='ur'?'رجسٹرڈ جماعت منتخب کریں۔':'Select a registered class.',1);
+  }
   if(D.users && D.users.some(x => String(x.username).toLowerCase() === u.toLowerCase())) {
     toast(t('msg_dup_user'), 1);
     $('nu').classList.add('invalid');
@@ -2687,7 +2735,7 @@ async function addUser(){
     });
     if(!r.ok) { keepPasswordOnRejection=r.retryable===true; toast(r.msg||t('msg_save_fail'),1); return; }
     D=r;fill();
-    ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
+    ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); refreshUserClassChoices('','');
     toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
   } catch(e) {
     toast(t('msg_save_fail'), 1);
