@@ -640,7 +640,7 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=student-delete-1"></script>
+<script src="supabase-api.js?v=attendance-date-1"></script>
 <style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -1607,7 +1607,7 @@ async function login(e){
   $('tbStuAtt').hidden=false; $('tbSum').hidden=D.me.role!='student';
   $('tbE').hidden=false;
   $('dt').value=$('tm').value=$('salMonth').value=$('sumMonth').value=new Date().toISOString().slice(0,7);
-  $('sa_date').value=new Date().toISOString().slice(0,10);
+  $('salMonth').value=portalAttendanceToday().slice(0,7);$('sa_date').value=portalAttendanceToday();$('sa_date').max=portalAttendanceToday();
   $('who').textContent=displayName(D.me)+' — '+t('r_'+D.me.role);
   fill(); checkSunday(); reorderTabs();
   
@@ -1652,7 +1652,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function checkSunday(){
-  const dVal=$('sa_date').value;if(!dVal) return;
+  $('sa_date').max=portalAttendanceToday();const dVal=$('sa_date').value;if(!dVal) return;
   const dow=new Date(dVal+'T00:00:00').getDay();
   if(dow===0){$('sa_status').value='Haftawar Tatti';toggleTimeInputs('Haftawar Tatti');}
   else if($('sa_status').value==='Haftawar Tatti'){$('sa_status').value='Present';toggleTimeInputs('Present');}
@@ -1665,7 +1665,7 @@ async function submitStuTimeAtt(){
   const dt=$('sa_date').value,st=$('sa_status').value;
   const hideTime=["Leave", "Absent", "Qafila", "Haftawar Tatti", "Ashura", "Milad Celebration", "Gyarhveen Sharif", "Day of Arafah", "Eid-ul-Adha", "Independence Day"].includes(st);
   const inT=hideTime?"":$('sa_in').value, outT=hideTime?"":$('sa_out').value, prec=$('sa_precaution').value;
-  if(!dt) return toast('Date select karein',1);
+  if(!dt) return toast('Date select karein',1); if(dt>portalAttendanceToday())return toast(LG==='ur'?'آئندہ تاریخ کی حاضری نہیں لگ سکتی۔':'Future attendance is not allowed.',1);
   if(inT){ const m=parseInt(inT.split(':')[0])*60+parseInt(inT.split(':')[1]); if(m<480) return toast('Roster Error: IN Time 08:00 AM se pehle ka nahi ho sakta!',1); if(m>960) return toast('Roster Error: IN Time 04:00 PM ke baad ka nahi ho sakta!',1); }
   if(outT){ const m=parseInt(outT.split(':')[0])*60+parseInt(outT.split(':')[1]); if(m>960) return toast('Roster Error: OUT Time 04:00 PM ke baad ka nahi ho sakta!',1); if(m<720) return toast('Roster Error: OUT Time shaam (PM) ka hona chahiye!',1); }
   if(inT && outT && outT < inT) return toast('Roster Error: OUT Time IN Time se pehle ka nahi ho sakta!',1);
@@ -1708,12 +1708,36 @@ async function loadHazriSummary(){
   $('sumOut').innerHTML = statusHtml + html;
 }
 let currentPreviewUser=null,currentPreviewMonth=null;
+// Institutional calendar is India time; date-only values must not use UTC dates.
+function portalAttendanceToday(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const p=Object.fromEntries(parts.map(v=>[v.type,v.value]));
+  return p.year+'-'+p.month+'-'+p.day;
+}
+function attendanceMonthInfo(month,today=portalAttendanceToday()){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return {full:0,due:0,today};
+  const [year,m]=month.split('-').map(Number),full=new Date(year,m,0).getDate();
+  const cur=today.slice(0,7);
+  const due=month>cur?0:month<cur?full:Math.min(full,Number(today.slice(8,10)));
+  return {full,due,today};
+}
+function attendanceMonthRecords(rows,username,month,today=portalAttendanceToday()){
+  return (rows||[]).filter(a=>{
+    const date=String(a.date||'').slice(0,10);
+    return String(a.username)===String(username)&&date.slice(0,7)===month&&date<=today&&/^\d{4}-\d{2}-\d{2}$/.test(date);
+  });
+}
+function attendanceMissingDates(rows,username,month,today=portalAttendanceToday()){
+  const {due}=attendanceMonthInfo(month,today);
+  const marked=new Set(attendanceMonthRecords(rows,username,month,today).map(a=>String(a.date).slice(0,10)));
+  return Array.from({length:due},(_,i)=>month+'-'+String(i+1).padStart(2,'0')).filter(date=>!marked.has(date));
+}
 function renderSalary(){
   if(!D || !D.students) return;
-  const m=$('salMonth').value||new Date().toISOString().slice(0,7);
+  const m=$('salMonth').value||portalAttendanceToday().slice(0,7);
   const selectedClass=$('salClass')?$('salClass').value:'';
   const searchQ=$('salSearch')?$('salSearch').value.trim().toLowerCase():'';
-  const [year,month]=m.split('-');const totalDaysInMonth=new Date(year,month,0).getDate();
+  const monthInfo=attendanceMonthInfo(m),totalDaysInMonth=monthInfo.full,dueDays=monthInfo.due;
   if($('salClass').options.length<=1){const cls=[...new Set(D.students.filter(s=>s.basicSalary).map(s=>s.class))].sort();$('salClass').innerHTML=`<option value="">All Classes</option>`+cls.map(c=>`<option value="${esc(c)}">${esc(displayClass(c))}</option>`).join('');}
   if(D.me.role==='student'){$('salClassWrap').style.display='none';$('salSearchWrap').style.display='none';if(!D.publishedSalaries||D.publishedSalaries.length===0){$('salTable').innerHTML=`<tr><td colspan="6" class="empty">Aapki koi salary abhi tak publish nahi hui hai.</td></tr>`;return;}}
   else{$('salClassWrap').style.display='flex';$('salSearchWrap').style.display='flex';}
@@ -1727,7 +1751,7 @@ function renderSalary(){
     if(D.me.role==='student' && !isPublished) return;
     found=true;
     
-    const att = (D.attendanceRaw||[]).filter(a=>String(a.username)===String(s.username)&&String(a.date).slice(0,7)===m);
+    const att = attendanceMonthRecords(D.attendanceRaw,s.username,m,monthInfo.today);
     let appStatus = 'Pending';
     if (att.length > 0) {
         let allApp = true;
@@ -1740,7 +1764,7 @@ function renderSalary(){
         if (allApp) appStatus = 'Approved';
         else if (allRej) appStatus = 'Rejected';
     }
-    const isApproved = appStatus === 'Approved' && new Set(att.map(a=>a.date)).size===totalDaysInMonth;
+    const isApproved = appStatus === 'Approved' && new Set(att.map(a=>String(a.date).slice(0,10))).size===totalDaysInMonth&&totalDaysInMonth>0;
     
     let statusHtml = '';
     if (appStatus === 'Pending') {
@@ -1752,9 +1776,9 @@ function renderSalary(){
     }
 
     if(D.me.role==='student'||(D.me.role==='teacher'&&appStatus==='Approved'))statusHtml=statusHtml.replace(/<button[\s\S]*?<\/button>/g,'');
-    const markedDays=att.length;
-    let attColor=markedDays>=totalDaysInMonth?'var(--ok)':'var(--low)';
-    let attText=`<b style="color:${attColor};cursor:pointer;text-decoration:underline;" onclick="showMissingDays('${s.username}','${m}')">${markedDays} / ${totalDaysInMonth} days</b>`;
+    const markedDays=new Set(att.map(a=>String(a.date).slice(0,10))).size;
+    let attColor=dueDays===0?'var(--mute)':markedDays>=dueDays?'var(--ok)':'var(--low)';
+    let attText=`<b style="color:${attColor};cursor:pointer;text-decoration:underline;" onclick="showMissingDays('${s.username}','${m}')">${dueDays===0?'—':markedDays+' / '+dueDays+' days'}</b>`;
     let btnPublish='';
     if(D.me.role==='admin'){
         btnPublish = isPublished 
@@ -2014,13 +2038,12 @@ async function previewSalary(username,month){
 }
 function showMissingDays(username,month){
   const s=D.students.find(x=>String(x.username)===String(username));if(!s) return;
-  const [year,m]=month.split('-').map(Number);const totalDays=new Date(year,m,0).getDate();
-  const userAtt=(D.attendanceRaw||[]).filter(a=>String(a.username)===String(username)&&String(a.date).slice(0,7)===month);
-  const markedDates=new Set(userAtt.map(a=>String(a.date).slice(0,10)));
-  let missing=[];for(let d=1;d<=totalDays;d++){const dateStr=`${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!markedDates.has(dateStr)) missing.push(d);}
+  const [year,m]=month.split('-').map(Number),info=attendanceMonthInfo(month);
+  const missing=attendanceMissingDates(D.attendanceRaw,username,month,info.today).map(date=>Number(date.slice(8,10)));
   let html=`<div style="background:var(--pri);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font:600 18px var(--serif);">Missing Days Details</h3><button onclick="document.getElementById('missingDaysModal').hidden=true" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;opacity:0.8;">✕</button></div><div style="padding:24px;">`;
   html+=`<p style="margin-bottom:12px;font-size:16px;"><b>Name:</b> ${esc(displayName(s))}</p><p style="margin-bottom:20px;font-size:16px;"><b>Month:</b> ${month}</p>`;
-  if(!missing.length) html+=`<p style="color:var(--ok);font-weight:bold;font-size:16px;background:#E4F4EA;padding:12px;border-radius:8px;">Mubarak ho! Is mahine ki poori hazri lagi hui hai.</p>`;
+  if(info.due===0) html+=`<p class="note">Yeh mahina abhi shuru nahi hua hai.</p>`;
+  else if(!missing.length) html+=`<p style="color:var(--ok);font-weight:bold;font-size:16px;background:#E4F4EA;padding:12px;border-radius:8px;">${info.due===info.full?'Mubarak ho! Is mahine ki poori hazri lagi hui hai.':'Mubarak ho! Aaj tak ki poori hazri lagi hui hai.'}</p>`;
   else {html+=`<p style="color:var(--low);font-weight:bold;margin-bottom:16px;">In ${missing.length} din ki hazri baqi hai:</p><div style="display:flex;flex-wrap:wrap;gap:10px;">`;missing.forEach(d=>{html+=`<span style="background:#FBE6E6;color:var(--low);padding:8px 14px;border-radius:8px;font-weight:600;border:1px solid #F6CDCD;font-size:14px;">${d} ${new Date(year,m-1,d).toLocaleString('default',{month:'short'})}</span>`;});html+=`</div>`;}
   html+=`<div style="margin-top:24px;text-align:right;"><button class="btn" onclick="document.getElementById('missingDaysModal').hidden=true">OK</button></div></div>`;
   let modal=document.getElementById('missingDaysModal');
