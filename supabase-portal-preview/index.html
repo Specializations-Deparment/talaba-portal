@@ -641,8 +641,8 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="salary-export.js?v=staffsign7"></script>
-<script src="supabase-api.js?v=student-password-3"></script>
-<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}button[onclick^="askDelUser"]{display:none!important}</style><style>
+<script src="supabase-api.js?v=student-delete-1"></script>
+<style>body[data-portal-role="student"] button[onclick^="tsBulk"],body[data-portal-role="student"] button[onclick^="tsDay"],body[data-portal-role="student"] button[onclick^="tsEdit"],body:not([data-portal-role="admin"]) #tsEditModal #te_prec{display:none!important}</style><style>
 #timeStudentWrap{position:relative;width:100%;margin:0 0 6px;min-width:0;color:var(--ink)}
 #timeStudentWrap .time-student-label{display:block;font-size:13px;letter-spacing:.05em;color:var(--mute);font-weight:700;margin-bottom:6px}
 #timeStudentToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;text-align:start;cursor:pointer;min-height:48px}
@@ -1071,9 +1071,10 @@ html[dir=rtl] #pm>.pmb{animation-name:nativeProfileRTL}@keyframes nativeProfileR
 <div id="dm" class="md" hidden><div class="mb">
   <h2 style="color:var(--low);margin-bottom:16px;" data-i="du_h"></h2>
   <p id="du_t" style="font-weight:600;unicode-bidi:plaintext;font-size:16px;"></p>
-  <p class="note" data-i="du_note"></p>
-  <label class="ck" style="margin-top:16px"><input type="checkbox" id="du_all"><span data-i="du_all"></span></label>
-  <div class="row" style="margin-top:24px;"><button class="btn danger" onclick="doDelUser()" data-i="del"></button><button class="btn ghost" onclick="$('dm').hidden=true" data-i="m_cancel"></button></div>
+  <p class="note" id="du_safe_note"></p>
+  <label class="f" style="margin-top:16px"><span id="du_confirm_label">Type username to confirm</span><input id="du_confirm" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="f" style="margin-top:12px"><span id="du_reason_label">Reason for deletion</span><input id="du_reason" maxlength="250" autocomplete="off"></label>
+  <div class="row" style="margin-top:24px;"><button class="btn danger" id="du_ok" type="button" onclick="doDelUser()" data-i="del"></button><button class="btn ghost" id="du_cancel" type="button" onclick="cancelDelUser()" data-i="m_cancel"></button></div>
 </div></div>
 <div id="dashSheet" class="md" hidden><div class="mb">
   <button class="pmx" onclick="$('dashSheet').hidden=true">✕</button>
@@ -1610,7 +1611,7 @@ function fill(){ document.body.dataset.portalRole=D.me.role; /* Use database cla
   setFilterBadge('ul_fcount',(role?1:0)+(cls?1:0)); let rows=[...D.users]; if(role) rows=rows.filter(u=>u.role===role);
   if(cls) rows=rows.filter(u=>u.class===cls); if(q) rows=rows.filter(u=>normalizeUrdu(u.name).includes(q)||normalizeUrdu(u.nameEn||'').includes(q)||normalizeUrdu(u.username).includes(q)); rows.sort((a,b)=>uLocaleCmp(displayName(a),displayName(b)));
   $('uc').textContent=`${D.users.length} میں سے ${rows.length} یوزرز`; if($('ul_count')) $('ul_count').textContent=t('u_tot')+' '+D.users.length; const thead=`<thead><tr><th class="l">${t('name')}</th><th class="l">${t('user_l')}</th><th class="l">${t('role')}</th><th class="l">${t('cls')}</th><th class="l">Basic Salary</th><th></th></tr></thead>`;
-  if(!rows.length){$('ul').innerHTML=thead+`<tbody><tr><td colspan="6" class="sfs-empty">کوئی طالب علم نہیں ملا</td></tr></tbody>`;return;} $('ul').innerHTML=thead+'<tbody>'+rows.map(u=>`<tr><td class="l">${esc(displayName(u))}</td><td class="l">${esc(u.username)}</td><td class="l">${T[LG]['r_'+u.role]||esc(u.role)}</td><td class="l">${esc(displayClass(u.class))}</td><td class="l">${esc(u.basicSalary||'—')}</td><td>${String(u.username)==String(U)?'':`<button class="ib" title="Edit" onclick="editUser('${esc(u.username)}')">✏️</button><button class="ib" title="${t('del')}" onclick="askDelUser('${esc(u.username)}')">🗑️</button>`}</td></tr>`).join('')+'</tbody>'; }
+  if(!rows.length){$('ul').innerHTML=thead+`<tbody><tr><td colspan="6" class="sfs-empty">کوئی طالب علم نہیں ملا</td></tr></tbody>`;return;} $('ul').innerHTML=thead+'<tbody>'+rows.map(u=>`<tr><td class="l">${esc(displayName(u))}</td><td class="l">${esc(u.username)}</td><td class="l">${T[LG]['r_'+u.role]||esc(u.role)}</td><td class="l">${esc(displayClass(u.class))}</td><td class="l">${esc(u.basicSalary||'—')}</td><td>${String(u.username)==String(U)?'':`<button class="ib" title="Edit" onclick="editUser('${esc(u.username)}')">✏️</button>${D.me.role==='admin'&&u.role==='student'?`<button type="button" class="ib" title="${LG==='ur'?'طالب علم حذف کریں':'Delete user'}" aria-label="${LG==='ur'?'طالب علم حذف کریں':'Delete user'}" data-delete-user="${esc(u.username)}" onclick="askDelUser(this.dataset.deleteUser)">🗑️</button>`:''}`}</td></tr>`).join('')+'</tbody>'; }
 const debouncedRenderUl=debounce(ulist,250); function resetUlFilters(){ if($('ul_q')) $('ul_q').value='';
   if($('ul_clear')) $('ul_clear').hidden=true; if($('ul_role')) $('ul_role').value=''; if($('ul_cls')) $('ul_cls').value='';
   ulist(); } const shareUrl=(cls)=>new URL('dashboard.html',location.href).href.split('?')[0]+'?k='+D.share+(cls?'&cls='+encodeURIComponent(cls):'');
@@ -1619,11 +1620,54 @@ function shareBox(){ const b=$('sharebox');if(!b) return; b.hidden=true;return; 
     if(D.classes && D.classes.length){ html+=`<h5 style="margin:32px 0 8px;font:700 17px var(--serif);color:var(--pri)">Class-wise Links (Har Class ka Alag Dashboard)</h5><p class="note">In links ko copy karke apni marzi se share karein. Har link sirf apni class ka data dikhayega.</p><div class="grid" style="margin-top:16px">`; D.classes.forEach(c=>{const link=shareUrl(c.class);html+=`<div class="cbox" style="padding:16px;background:#f9fafa;box-shadow:none;"><b style="font-size:15px;color:var(--pri)">${esc(displayClass(c.class))}</b><div class="row" style="margin-top:10px"><input readonly value="${esc(link)}" onclick="this.select()" style="flex:1;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fff;font-family:monospace;"></div><button class="btn sm" style="margin-top:10px;width:100%" onclick="copyShare('link_${esc(c.class)}')" id="link_${esc(c.class)}" data-url="${esc(link)}">Copy Link</button></div>`;});
       html+=`</div>`; } } else {html+=`<p class="note">${t('pl_none')}</p><div class="row"><button class="btn sm" onclick="mkShare(false)">${t('pl_create')}</button></div>`;}
   b.innerHTML=html; } async function mkShare(ask){if(ask&&!confirm(t('pl_confirm_new')))return;const r=await call({action:'makeShare'});if(!r.ok)return toast(r.msg,1);D=r;fill();toast(t('pl_done'));}
-async function offShare(){if(!confirm(t('pl_confirm_off')))return;const r=await call({action:'delShare'});if(!r.ok)return toast(r.msg,1);D=r;fill();toast(t('pl_done'));} function copyShare(id){const el=typeof id==='string'?$(id):id;let val=el.value;if(!val && el.getAttribute('data-url')) val=el.getAttribute('data-url');if(!val) return;const doCopy=()=>{if(navigator.clipboard) navigator.clipboard.writeText(val);else{el.select();document.execCommand('copy');}toast(t('pl_copied'));};doCopy();} let DU=null;
-function askDelUser(arg){ DU=typeof arg==='number'?D.users[arg]:D.users.find(u=>u.username===arg); if(!DU) return;
-  confirmAction(t('msg_confirm_del').replace('{item}', displayName(DU)), () => doDelUser()); } async function doDelUser(){
-  const r=await call({action:'delUser',username:DU.username,wipe:$('du_all').checked}); $('dm').hidden=true; if(!r.ok) return toast(r.msg,1);
-  D=r;fill();toast(t('ok_delU')); } let AT={},ATT_FILTER='',attDirty=false,TUndo=null,SERVER_STATE=null;
+async function offShare(){if(!confirm(t('pl_confirm_off')))return;const r=await call({action:'delShare'});if(!r.ok)return toast(r.msg,1);D=r;fill();toast(t('pl_done'));} function copyShare(id){const el=typeof id==='string'?$(id):id;let val=el.value;if(!val && el.getAttribute('data-url')) val=el.getAttribute('data-url');if(!val) return;const doCopy=()=>{if(navigator.clipboard) navigator.clipboard.writeText(val);else{el.select();document.execCommand('copy');}toast(t('pl_copied'));};doCopy();} let DU=null, deleteUserBusy=false, deleteUserListStale=false;
+function askDelUser(arg){
+  if(D?.me?.role!=='admin'||deleteUserBusy)return;
+  if(deleteUserListStale)return toast(LG==='ur'?'دوبارہ حذف کرنے سے پہلے پورٹل ریفریش کریں۔':'Refresh the portal before deleting another student.',1);
+  const username=String(arg);
+  const user=(D.users||[]).find(u=>String(u.username)===username);
+  if(!user||user.role!=='student'||username===String(D.me.username)||username===String(U))
+    return toast(LG==='ur'?'صرف طالب علم حذف کیا جا سکتا ہے۔':'Only student accounts may be deleted.',1);
+  DU={username,name:user.name||'',cls:user.class||''};
+  $('du_t').textContent=displayName(user)+' ('+username+')';
+  $('du_safe_note').textContent=LG==='ur'?'یہ طالب علم اور اس کا لاگ اِن مستقل طور پر حذف ہوگا۔ اگر اس کا کوئی حاضری، کارکردگی یا تنخواہ کا ریکارڈ ہے تو حذف نہیں ہوگا؛ پاس آؤٹ استعمال کریں۔':'This permanently removes the student and login. Students with attendance, performance, salary or other records cannot be deleted; use Pass Out instead.';
+  $('du_confirm_label').textContent=LG==='ur'?'تصدیق کے لیے یوزر نیم درج کریں':'Type the username to confirm';
+  $('du_reason_label').textContent=LG==='ur'?'حذف کرنے کی وجہ':'Reason for deletion';
+  $('du_confirm').value='';$('du_reason').value='';
+  $('dm').hidden=false;
+  $('du_confirm').focus();
+}
+function cancelDelUser(){
+  if(deleteUserBusy)return;
+  DU=null;$('dm').hidden=true;
+  $('du_confirm').value='';$('du_reason').value='';
+}
+async function doDelUser(){
+  if(!DU||deleteUserBusy||D?.me?.role!=='admin')return;
+  const target=DU;
+  const typed=$('du_confirm').value.trim(),reason=$('du_reason').value.trim();
+  if(typed!==target.username){$('du_confirm').focus();return toast(LG==='ur'?'درست یوزر نیم درج کریں۔':'Type the exact username to confirm.',1);}
+  if(reason.length<3||reason.length>250){$('du_reason').focus();return toast(LG==='ur'?'حذف کرنے کی وجہ درج کریں (3 تا 250 حروف)۔':'Enter a reason (3–250 characters).',1);}
+  deleteUserBusy=true;$('du_ok').disabled=true;$('du_cancel').disabled=true;
+  try{
+    const r=await call({action:'delUser',username:target.username,confirmUsername:typed,reason,expectedName:target.name,expectedClass:target.cls});
+    if(!r.ok){
+      if(r.uncertain){deleteUserListStale=true;DU=null;$('dm').hidden=true;$('du_confirm').value='';$('du_reason').value='';}
+      return toast(r.msg||t('msg_save_fail'),1);
+    }
+    D=r;
+    if(editingUser!=null&&String(editingUser)===target.username){
+      editingUser=null;
+      ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value='');
+      $('nu').disabled=false;$('np_wrap').hidden=false;$('np').disabled=false;
+      $('addUserBtn').textContent=t('u_add');studentPasswordHint();
+    }
+    DU=null;$('dm').hidden=true;$('du_confirm').value='';$('du_reason').value='';
+    fill();toast(LG==='ur'?'طالب علم اور لاگ اِن حذف ہو گئے۔':'Student and login deleted.');
+  }catch{deleteUserListStale=true;DU=null;$('dm').hidden=true;$('du_confirm').value='';$('du_reason').value='';toast(LG==='ur'?'حذف کی تصدیق نہیں ہو سکی؛ دوبارہ کوشش سے پہلے ریفریش کریں۔':'Deletion could not be confirmed. Refresh Users before retrying.',1);}
+  finally{deleteUserBusy=false;$('du_ok').disabled=false;$('du_cancel').disabled=false;}
+}
+let AT={},ATT_FILTER='',attDirty=false,TUndo=null,SERVER_STATE=null;
 const dayLabel = d => d ? formatDate(d) : ''; function attDraftKey(c,d){return 'attDraft_'+c+'_'+d;} function saveAttDraft(){if(!$('ac').value||!$('ad').value) return;try{localStorage.setItem(attDraftKey($('ac').value,$('ad').value),JSON.stringify(AT));}catch(e){}}
 function loadAttDraft(c,d){try{const s=localStorage.getItem(attDraftKey(c,d));return s?JSON.parse(s):null;}catch(e){return null;}} function clearAttDraft(c,d){try{localStorage.removeItem(attDraftKey(c,d));}catch(e){}} function onAttClassChange(){try{localStorage.setItem('lastAttClass',$('ac').value);}catch(e){}loadAtt();}
 function setAttFilter(f){ATT_FILTER=f;document.querySelectorAll('.att-filter-chip').forEach(b=>b.classList.toggle('on',b.dataset.f===f));drawAtt();} function attOpen(){const cl=[...new Set(D.students.map(s=>s.class))];let cv=$('ac').value;if(!cv){try{cv=localStorage.getItem('lastAttClass')||'';}catch(e){}}$('ac').innerHTML=cl.map(c=>`<option value="${esc(c)}">${esc(displayClass(c))}</option>`).join('');if(cl.includes(cv)) $('ac').value=cv;else if(cl.length) $('ac').value=cl[0];$('ad').max=todayStr();if(!$('ad').value) $('ad').value=todayStr();loadAtt();} async function loadAtt(){

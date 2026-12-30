@@ -72,7 +72,32 @@ case 'addUser':case 'editUser':{
   if(data?.ok!==true)throw Error('Account creation could not be confirmed. Check Users before retrying.');
   try{return await list();}catch{throw Error('Student and login created. Refresh the portal; do not create the same student again.');}
 }
-case 'delUser':throw Error('Permanent deletion disabled. Use Pass Out to archive a student.');
+case 'delUser':{
+  if(profile.role!=='admin')throw Error('Only an active portal admin may delete a student.');
+  const username=String(o.username??'');
+  if(!username||String(o.confirmUsername??'')!==username)throw Error('Confirm the exact student username.');
+  const target=cache.users?.find(x=>String(x.username)===username);
+  if(!target||target.role!=='student'||username===String(profile.username))throw Error('Only student accounts may be deleted.');
+  const reason=String(o.reason??'').trim();
+  if(reason.length<3||reason.length>250)throw Error('A deletion reason is required (3–250 characters).');
+  const args={p_username:username,p_confirm_username:username,p_reason:reason,p_expected_name:String(o.expectedName??''),p_expected_class:String(o.expectedClass??'')};
+  const uncertain={ok:false,uncertain:true,msg:'Deletion could not be confirmed. Refresh Users before retrying.'};
+  let response;
+  try{response=await client.rpc('portal_delete_empty_student',args);}catch{return uncertain;}
+  if(response.error){
+    const code=String(response.error.code||'');
+    // PostgreSQL SQLSTATE indicates transaction rollback. Transport and gateway
+    // errors are uncertain, so never retry a destructive request automatically.
+    if(code==='22023'||code==='42501')return {ok:false,msg:response.error.message||'Deletion rejected.'};
+    if(code==='23503')return {ok:false,msg:'Student has linked data. Use Pass Out instead.'};
+    if(code==='55P03'||code==='40P01')return {ok:false,msg:'Database is busy. Refresh Users and try again.'};
+    if(/^[0-9A-Z]{5}$/.test(code))return {ok:false,msg:'Deletion rejected (database code '+code+'). No changes saved.'};
+    if(code==='PGRST202')return {ok:false,msg:'Delete function not installed. Run the supplied Supabase SQL first.'};
+    return uncertain;
+  }
+  if(response.data?.ok!==true)return uncertain;
+  try{return await list();}catch{return {ok:false,uncertain:true,msg:'Student deleted. Refresh Users before making another request.'};}
+}
 case 'unlockTimeAttendance':await write('portal_unlock_time_attendance',{p_username:o.username});return list();
 default:return {ok:false,msg:'This action is not yet integrated; no data changed.'};}}catch(e){return {ok:false,msg:e.message||'Supabase request failed'};}}
  const deviceKey='portal-final-push:'+new URL('./',location.href).pathname;
