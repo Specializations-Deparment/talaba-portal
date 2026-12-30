@@ -1721,30 +1721,64 @@ function copyPrev(){const c=$('tc').value,m=$('tm').value;const p=D.targets.filt
 function registeredUserClasses(){
   return [...new Set((D?.classes||[]).map(c=>c.class).filter(c=>typeof c==='string'&&c.trim()))];
 }
-function userClassEnglishNames(cls){
-  if(!cls)return [];
-  const names=new Set();
-  const translated=Object.prototype.hasOwnProperty.call(CLASS_NAMES,cls)?CLASS_NAMES[cls]:'';
-  if(translated)names.add(translated);
-  for(const row of [...(D?.users||[]),...(D?.students||[])]){
-    if(row.class===cls&&typeof row.classEn==='string'&&row.classEn.trim())names.add(row.classEn);
+// Normalize only for matching English labels; the saved Urdu class key stays exact.
+function classNameMatchKey(value){
+  return String(value||'').normalize('NFKC')
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[هةۃ]/g,'ہ')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g,ch=>String(ch.charCodeAt(0)-(ch.charCodeAt(0)<0x06f0?0x0660:0x06f0)))
+    .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u0640\s–—-]/g,'');
+}
+function classNameYear(key){
+  const number=key.match(/(?:سال|درجہ)([1-9]\d*)/);
+  if(number)return Number(number[1]);
+  const words=['اول','دوم','سوم','چہارم','پنجم','ششم','ہفتم','ہشتم','نہم','دہم'];
+  for(let i=0;i<words.length;i++){
+    if(key.includes('سال'+words[i])||key.includes('درجہ'+words[i]))return i+1;
   }
-  return [...names];
+  return null;
 }
-function refreshUserClassEnglish(preferred){
+function canonicalUserClassEnglish(cls){
+  if(!cls)return '';
+  const key=classNameMatchKey(cls), year=classNameYear(key);
+  const withYear=(name,fallback)=>year||fallback?name+' - Year '+(year||fallback):name;
+  // One canonical English name per specialization, including classes without
+  // students yet. Tadrees and Aqida's unnumbered registered classes are Year 1.
+  if(key.includes('تخصص')){
+    if(key.includes('تدریس'))return withYear('Takhassus Fit Tadrees',1);
+    if(key.includes('عقید')||key.includes('عقائد')||key.includes('عقاید')||key.includes('کلام'))return withYear('Takhassus Fil Aqida',1);
+    if(key.includes('فقہ'))return withYear('Takhassus Fil Fiqh',null);
+    if(key.includes('حدیث'))return withYear('Takhassus Fil Hadith',null);
+  }
+  if(key.includes('درسنظامی'))return withYear('Dars-e-Nizami',null);
+  if(key.includes('حفظقرآن'))return withYear('Hifz-e-Quran',null);
+  const exact=Object.prototype.hasOwnProperty.call(CLASS_NAMES,cls)?CLASS_NAMES[cls]:'';
+  if(exact)return exact.replace(/\bfil[\s-]+/i,'Fil ').replace(/\s*[–—]\s*/g,' - ');
+  // For other registered classes, retain only the most common stored English
+  // name rather than presenting multiple old variations. Do not invent names.
+  const counts=new Map(),seen=new Set();
+  for(const row of [...(D?.users||[]),...(D?.students||[])]){
+    if(row.class!==cls||typeof row.classEn!=='string'||!row.classEn.trim())continue;
+    if(row.username!=null){
+      const id=String(row.username);
+      if(seen.has(id))continue;
+      seen.add(id);
+    }
+    const name=row.classEn.trim();
+    counts.set(name,(counts.get(name)||0)+1);
+  }
+  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'en'))[0]?.[0]||'';
+}
+function refreshUserClassEnglish(){
   const cls=$('nc').value, input=$('ncEn');
-  const names=userClassEnglishNames(cls);
-  const hint=!cls?(LG==='ur'?'پہلے جماعت منتخب کریں':'Select class first'):
-    names.length?(LG==='ur'?'انگریزی نام منتخب کریں':'Select English name'):
-    (LG==='ur'?'انگریزی نام محفوظ نہیں':'No English name saved');
-  input.replaceChildren(new Option(hint,''),...names.map(name=>new Option(name,name)));
-  // Preserve the exact saved English value when editing/refreshing; choose the
-  // known translation automatically when the operator changes the class.
-  input.value=preferred!==undefined&&names.includes(preferred)?preferred:
-    preferred===''?'':(names[0]||'');
-  input.disabled=!cls||names.length===0;
+  const name=canonicalUserClassEnglish(cls);
+  const hint=cls?(LG==='ur'?'انگریزی نام محفوظ نہیں':'No English name saved'):
+    (LG==='ur'?'پہلے جماعت منتخب کریں':'Select class first');
+  // Only one standard value: do not list old student-specific alternatives.
+  input.replaceChildren(new Option(name||hint,name));
+  input.value=name;
+  input.disabled=!name;
 }
-function refreshUserClassChoices(cls=$('nc').value, english=$('ncEn').value){
+function refreshUserClassChoices(cls=$('nc').value){
   if(D?.me?.role!=='admin')return;
   const select=$('nc'), registered=registeredUserClasses();
   const choices=[...registered];
@@ -1757,7 +1791,7 @@ function refreshUserClassChoices(cls=$('nc').value, english=$('ncEn').value){
   select.replaceChildren(new Option(placeholder,''),...choices.map(c=>new Option(c,c)));
   select.value=choices.includes(cls)?cls:'';
   select.disabled=choices.length===0;
-  refreshUserClassEnglish(select.value?english:'');
+  refreshUserClassEnglish();
 }
 function userClassChanged(){
   refreshUserClassEnglish();
@@ -1767,7 +1801,7 @@ function editUser(username) { const u = D.users.find(x => x.username === usernam
   editingUser = username; $('np_wrap').hidden=true; $('np').disabled=true; $('nn').value = u.name || ''; $('nnEn').value = u.nameEn || '';
   $('nfn').value = u.fatherName || ''; $('nfnEn').value = u.fatherNameEn || ''; $('nadhr').value = u.aadhar || '';
   $('nu').value = u.username || ''; $('nu').disabled = true; $('np').value = '';
-  $('nr').value = u.role || 'student'; refreshUserClassChoices(u.class || '',u.classEn || '');
+  $('nr').value = u.role || 'student'; refreshUserClassChoices(u.class || '');
   $('nsal').value = u.basicSalary || ''; $('nacc').value = u.account || ''; $('nifsc').value = u.ifsc || '';
   $('nbank').value = u.bank || ''; $('addUserBtn').textContent = 'Update User'; window.scrollTo({ top: 0, behavior: 'smooth' });
 } async function add(){ if($('savebtn').disabled) return toast(t('locked'),1);
@@ -1806,7 +1840,7 @@ async function addUser(){
         action: 'editUser', name: $('nn').value, nu: editingUser, np: '', role: $('nr').value, cls: $('nc').value, basicSalary: $('nsal').value, account: $('nacc').value, ifsc: $('nifsc').value, bank: $('nbank').value,
         nameEn: $('nnEn').value, classEn: $('ncEn').value, fatherName: $('nfn').value, fatherNameEn: $('nfnEn').value, aadhar: $('nadhr').value
       }); if(!r.ok) throw new Error(r.msg); D = r; fill();
-      ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); $('nu').disabled = false; editingUser = null; $('np_wrap').hidden=false; $('np').disabled=false; refreshUserClassChoices('','');
+      ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); $('nu').disabled = false; editingUser = null; $('np_wrap').hidden=false; $('np').disabled=false; refreshUserClassChoices('');
       toast('User updated successfully! ✓'); } catch(e) { toast(e.message || t('msg_save_fail'), 1);
     } finally { btn.disabled = false; btn.textContent = t('u_add');
     } return; }
@@ -1838,7 +1872,7 @@ async function addUser(){
       nameEn:$('nnEn').value, classEn:$('ncEn').value, fatherName:$('nfn').value,
       fatherNameEn:$('nfnEn').value, aadhar:$('nadhr').value
     }); if(!r.ok) { keepPasswordOnRejection=r.retryable===true; toast(r.msg||t('msg_save_fail'),1); return; }
-    D=r;fill(); ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); refreshUserClassChoices('',''); toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
+    D=r;fill(); ['nn','nnEn','nfn','nfnEn','nadhr','nu','np','nc','ncEn','nsal','nacc','nifsc','nbank'].forEach(i=>$(i).value=''); refreshUserClassChoices(''); toast(LG==='ur'?'طالب علم اور لاگ اِن محفوظ ہو گئے۔':'Student and login created successfully! ✓');
   } catch(e) { toast(t('msg_save_fail'), 1); } finally {
     btn.disabled = false; btn.textContent = oldText; if(!keepPasswordOnRejection) $('np').value=''; studentPasswordHint(); }
 } const canE=e=>e.id&&(D.me.role=='admin'||(D.me.role=='teacher'&&D.me.class==e.class)); function editE(id){const e=D.entries.find(x=>x.id==id);if(!e) return;EID=id;const v=V(e);$('e_h').textContent=displayName(e)+' — '+displayClass(e.class);$('e_m').value=mon(e);$('e_n').value=e.note||'';$('e_f').innerHTML=ordk(new Set([...fset(e.class,mon(e)),...Object.keys(v)])).filter(k=>k!='hazri'||v.hazri!==undefined).map(k=>`<label class="f"><span>${esc(L(k))}</span><input id="e_${k}" inputmode="numeric" autocomplete="off" value="${v[k]??''}">${performanceMax(k,e.class,mon(e))!==null?`<small class="note">${esc(t('msg_max').replace('{max}',performanceMax(k,e.class,mon(e))))}</small>`:''}</label>`).join('');$('md').hidden=false;}
