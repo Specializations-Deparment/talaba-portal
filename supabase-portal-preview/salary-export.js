@@ -2,6 +2,9 @@
 window.PortalSalary=(()=>{
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>'₹ '+Number(n||0).toFixed(2), month=r=>new Date(r.month+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ const salaryHeading=r=>'Salary Slip for the Month of '+month(r);
+ const headingNavy='#203D5D';
+ const instituteTitle='FAZAN-E-MADINA BHARUCH';
  const signatureTitle='Signature of Nazim + Salary Manager';
  const managerName='Salman Shamsi Madani';
  const majlisName='Majlis Jamia Tul Madina India';
@@ -32,14 +35,15 @@ window.PortalSalary=(()=>{
  ['Deduction details',[['Leave deduction',money(r.leaveDeduction)],['Absent deduction',money(r.absentDeduction)],['Short minutes deduction',money(r.lateDeduction)],['Precaution',money(r.precaution)],['Total deduction',money(r.totalDeduction)]]],
  ['Salary summary',[['Basic salary',money(r.basicSalary)],['Per day',money(r.perDay)],['Net salary',money(r.netSalary)]]]
  ];}
- function html(r){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}</style><h1>FAZAN-E-MADINA BHARUCH</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>'+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
+ function html(r,staff=false){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h1.student-salary-title{text-align:center;font-size:clamp(20px,4vw,28px);font-weight:750;line-height:1.3;color:#203D5D;margin:6px 0 20px}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}</style>'+(staff===true?'<h1>'+escape(instituteTitle)+'</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>':'<h1 class="student-salary-title">'+escape(salaryHeading(r))+'</h1>')+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
  const enc=new TextEncoder(); const bytes=s=>enc.encode(s); const concat=parts=>{const out=new Uint8Array(parts.reduce((n,b)=>n+b.length,0));let i=0;for(const b of parts){out.set(b,i);i+=b.length;}return out;};
  const base64=b=>{let out='';for(let i=0;i<b.length;i+=16384)out+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(out);};
- function pdf(r,signature){
+ function pdf(r,signature,staff=false){
  const c=document.createElement('canvas');c.width=1240;c.height=1754;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
  const text=(s,a,b,size=26,color='#163c39',align='left',max=1080)=>{x.font='600 '+size+'px Arial, sans-serif';x.fillStyle=color;x.textAlign=align;x.fillText(String(s??'—'),a,b,max);};
- text('FAZAN-E-MADINA BHARUCH',620,90,39,'#163c39','center');text('Salary Slip For The Month Of '+month(r),620,137,29,'#365955','center');
- let y=183;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=46;}y+=13;}
+ if(staff===true){text(instituteTitle,620,90,39,'#163c39','center');text('Salary Slip For The Month Of '+month(r),620,137,29,'#365955','center');}
+ else{text(salaryHeading(r),620,105,39,headingNavy,'center');}
+ let y=staff===true?183:148;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=46;}y+=13;}
  if(signature){
  // Single integrated signature table, aligned to the full report width.
  const left=65,right=1175,split=755,top=y+5,head=44,body=155,date=34;
@@ -70,15 +74,15 @@ window.PortalSalary=(()=>{
  const u16=n=>new Uint8Array([n&255,(n>>>8)&255]),u32=n=>new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]);
  function crc(b){let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
  function zip(files){let offset=0;const local=[],central=[];for(const [name,value] of Object.entries(files)){const n=bytes(name),b=value instanceof Uint8Array?value:bytes(value),sum=crc(b);const common=[u16(20),u16(0),u16(0),u16(0),u16(33),u32(sum),u32(b.length),u32(b.length),u16(n.length),u16(0)];const l=concat([u32(0x04034b50),...common,n,b]);central.push(concat([u32(0x02014b50),u16(20),...common,u16(0),u16(0),u16(0),u32(0),u32(offset),n]));local.push(l);offset+=l.length;}const cd=concat(central);return concat([...local,cd,u32(0x06054b50),u16(0),u16(0),u16(central.length),u16(central.length),u32(cd.length),u32(offset),u16(0)]);}
- function xlsx(r){
- const rows=[['FAZAN-E-MADINA BHARUCH'],['Salary Slip For The Month Of '+month(r)],...sections(r).flatMap(([title,items])=>[[title],...items])];
+ function xlsx(r,staff=false){
+ const rows=[...(staff===true?[[instituteTitle],['Salary Slip For The Month Of '+month(r)]]:[[salaryHeading(r)]]),...sections(r).flatMap(([title,items])=>[[title],...items])];
  const cell=(col,row,value,style)=>'<c r="'+col+row+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is></c>';
  const rowTag=(row,height,content)=>'<row r="'+row+'" ht="'+height+'" customHeight="1">'+content+'</row>';
  const normal=rows.map((row,i)=>{
    const n=i+1;
    if(row.length===1){
-     const style=i===0?1:i===1?2:3;
-     return rowTag(n,i===0?30:i===1?24:25,cell('A',n,row[0],style));
+     const style=i===0?1:staff===true&&i===1?2:3;
+     return rowTag(n,i===0?(staff===true?30:36):staff===true&&i===1?24:25,cell('A',n,row[0],style));
    }
    return rowTag(n,21,cell('A',n,row[0],4)+cell('B',n,row[1],5));
  }).join('');
@@ -96,7 +100,7 @@ window.PortalSalary=(()=>{
  const edge=(name,on)=>'<'+name+(on?' style="thin"><color rgb="FFD5E1DE"/></'+name+'>':'/>');
  const border=(l,r,t,b)=>'<border>'+edge('left',l)+edge('right',r)+edge('top',t)+edge('bottom',b)+'<diagonal/></border>';
  const xf=(fontId,fillId,borderId,align,wrap=false)=>'<xf numFmtId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center"'+(wrap?' wrapText="1"':'')+'/></xf>';
- const fonts=[font(11,'FF163C39'),font(19,'FF163C39',true),font(12,'FF435653'),font(12,'FF163C39',true),font(11,'FF435653'),font(11,'FF163C39',true)];
+ const fonts=[font(11,'FF163C39'),(staff===true?font(19,'FF163C39',true):font(20,'FF203D5D',true)),font(12,'FF435653'),font(12,'FF163C39',true),font(11,'FF435653'),font(11,'FF163C39',true)];
  const borders=[border(false,false,false,false),border(false,false,false,true),border(true,true,true,true),border(true,true,false,false)];
  const xfs=[xf(0,0,0,'left'),xf(1,0,0,'center'),xf(2,0,0,'center'),xf(3,2,0,'left'),xf(4,0,1,'left'),xf(5,0,1,'right'),xf(3,2,2,'center',true),xf(0,0,3,'center'),xf(5,0,3,'center'),xf(4,0,3,'center'),xf(5,0,2,'left')];
  const styles='<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="'+fonts.length+'">'+fonts.join('')+'</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FFE4EEEC')+'</fills><borders count="'+borders.length+'">'+borders.join('')+'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
@@ -117,5 +121,5 @@ window.PortalSalary=(()=>{
  }
  return zip(files);
  }
- return {html,download:async(r,type)=>{try{const result=type==='pdf'?pdf(r,await loadSignature(r)):xlsx(r);return {ok:true,filename:file(r)+(type==='pdf'?'.pdf':'.xlsx'),data:base64(result)};}catch(e){return {ok:false,msg:e.message||'Salary export failed'};}}};
+ return {html,download:async(r,type,staff=false)=>{try{const result=type==='pdf'?pdf(r,await loadSignature(r),staff):xlsx(r,staff);return {ok:true,filename:file(r)+(type==='pdf'?'.pdf':'.xlsx'),data:base64(result)};}catch(e){return {ok:false,msg:e.message||'Salary export failed'};}}};
 })();
