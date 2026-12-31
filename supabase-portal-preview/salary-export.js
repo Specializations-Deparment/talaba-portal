@@ -33,7 +33,7 @@ window.PortalSalary=(()=>{
  ['Student details',[['Code',r.username],['Student',r.nameEn||r.name],['Father’s name',r.fatherNameEn||r.fatherName],['Class',r.classEn||r.class],...(['aadhar','bank','account','ifsc'].filter(k=>Object.hasOwn(r,k)).map(k=>[{aadhar:'Aadhaar',bank:'Bank',account:'Account',ifsc:'IFSC'}[k],r[k]||'—']))]],
  ['Attendance summary',[['Calendar days',r.workingDays],['Present',r.presentDays],['Leave',r.leaveDays],['Absent',r.absentDays],['Qafila',r.qafilaDays],['Short minutes',r.lateMins]]],
  ['Deduction details',[['Leave deduction',money(r.leaveDeduction)],['Absent deduction',money(r.absentDeduction)],['Short minutes deduction',money(r.lateDeduction)],['Precaution',money(r.precaution)],['Total deduction',money(r.totalDeduction)]]],
- ['Salary summary',[['Basic salary',money(r.basicSalary)],['Per day',money(r.perDay)],['Net salary',money(r.netSalary)]]]
+ ['Salary summary',[['Basic salary',money(r.basicSalary)],['Per day',money(r.perDay)],['Total deduction',money(r.totalDeduction)],['Net salary',money(r.netSalary)]]]
  ];}
  function html(r,staff=false){return '<!doctype html><html><meta charset="utf-8"><style>body{font:15px system-ui;color:#163c39;padding:18px;margin:0}h1{text-align:center;font-size:22px;margin:0}p{text-align:center}h1.student-salary-title{text-align:center;font-size:clamp(20px,4vw,28px);font-weight:750;line-height:1.3;color:#203D5D;margin:6px 0 20px}h2{background:#e4eeec;font-size:15px;padding:8px;margin:14px 0 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:6px;overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600}</style>'+(staff===true?'<h1>'+escape(instituteTitle)+'</h1><p>Salary Slip For The Month Of '+escape(month(r))+'</p>':'<h1 class="student-salary-title">'+escape(salaryHeading(r))+'</h1>')+sections(r).map(([t,rows])=>'<h2>'+escape(t)+'</h2><table>'+rows.map(([k,v])=>'<tr><td>'+escape(k)+'</td><td dir="auto">'+escape(v)+'</td></tr>').join('')+'</table>').join('')+'</html>';}
  const enc=new TextEncoder(); const bytes=s=>enc.encode(s); const concat=parts=>{const out=new Uint8Array(parts.reduce((n,b)=>n+b.length,0));let i=0;for(const b of parts){out.set(b,i);i+=b.length;}return out;};
@@ -43,7 +43,7 @@ window.PortalSalary=(()=>{
  const text=(s,a,b,size=26,color='#163c39',align='left',max=1080)=>{x.font='600 '+size+'px Arial, sans-serif';x.fillStyle=color;x.textAlign=align;x.fillText(String(s??'—'),a,b,max);};
  if(staff===true){text(instituteTitle,620,90,39,'#163c39','center');text('Salary Slip For The Month Of '+month(r),620,137,29,'#365955','center');}
  else{text(salaryHeading(r),620,105,39,headingNavy,'center');}
- let y=staff===true?183:148;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=46;}y+=13;}
+ let y=staff===true?183:148;for(const [title,rows] of sections(r)){x.fillStyle='#e4eeec';x.fillRect(65,y,1110,44);text(title,82,y+31,28);y+=52;for(const [label,value] of rows){text(label,82,y+29,24,'#435653','left',450);text(value,1157,y+29,25,'#163c39','right',640);x.fillStyle='#dfe5e3';x.fillRect(80,y+40,1080,1);y+=44;}y+=13;}
  if(signature){
  // Single integrated signature table, aligned to the full report width.
  const left=65,right=1175,split=755,top=y+5,head=44,body=155,date=34;
